@@ -52,7 +52,7 @@ export async function sarvamTTS(text: string, languageCode: string = 'hi-IN'): P
     'hi': 'kavya',
     'en': 'simran',
   };
-  const targetLang = languageCode === 'en-IN' ? 'en-IN' : 'hi-IN';
+  const targetLang = languageCode || 'hi-IN';
   const speaker = speakerMap[targetLang] || 'kavya';
 
   const validKey = apiKey;

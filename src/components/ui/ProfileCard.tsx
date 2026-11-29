@@ -46,7 +46,7 @@ export function ProfileCard({ name, photoUrl, onClick, selected }: ProfileCardPr
 
       {/* Name below avatar in single line at 24px, no clipping */}
       <div className="w-full px-1">
-        <p className="font-display font-extrabold text-[#2B2A33] text-[24px] truncate leading-tight tracking-tight group-hover:text-[#7C3AED] transition-colors">
+        <p className="font-display font-extrabold text-[#2B2A33] text-2xl truncate leading-tight tracking-tight group-hover:text-[#7C3AED] transition-colors">
           {name}
         </p>
       </div>

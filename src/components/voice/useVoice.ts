@@ -6,6 +6,7 @@
 //   (b) Tab-switch audio: visibilitychange listener pauses active audio
 
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { getLanguageMeta } from '@/lib/i18n/languages';
 
 export type VoiceState = 'idle' | 'listening' | 'processing' | 'speaking';
 
@@ -149,7 +150,7 @@ export function useVoice({ language = 'hi-IN', onTranscript }: UseVoiceOptions =
     return new Promise((resolve) => {
       const utter = new SpeechSynthesisUtterance(text);
       synthRef.current = utter;
-      utter.lang = lang === 'en-IN' ? 'en-IN' : 'hi-IN';
+      utter.lang = getLanguageMeta(lang).speechLang || lang || 'hi-IN';
       utter.rate = 0.85;
       utter.pitch = 1.0;
       utter.volume = 1.0;
@@ -263,7 +264,7 @@ export function useVoice({ language = 'hi-IN', onTranscript }: UseVoiceOptions =
     }
 
     const recognition = new SpeechRecognition();
-    recognition.lang = language?.startsWith('en') ? 'en-IN' : 'hi-IN';
+    recognition.lang = getLanguageMeta(language).speechLang || language || 'hi-IN';
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
     browserSTTRef.current = recognition;

@@ -59,46 +59,48 @@ export function AppShell({
       <div className="ambient-bg" aria-hidden />
 
       {/* ── Top Bar ─────────────────────────────────────────────── */}
-      <header className="top-bar">
+      <header className="top-bar min-h-[70px] py-3 px-3 sm:px-4 flex items-center justify-between">
         {/* Left: Back or Logo */}
         {onBack ? (
           <button
             onClick={onBack}
-            className="top-bar-btn mr-1"
+            className="top-bar-btn mr-1 flex-shrink-0"
             aria-label="Back"
           >
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
         ) : (
-          <SaathiMark size={28} />
+          <div className="flex-shrink-0">
+            <SaathiMark size={28} />
+          </div>
         )}
 
         {/* Center: Title + profile badge */}
-        <div className="flex-1 text-center min-w-0 px-2">
+        <div className="flex-1 min-w-0 px-2 py-0.5 flex flex-col items-center justify-center text-center">
           <h1
-            className="font-display font-bold leading-tight truncate"
-            style={{ fontSize: 'var(--t-lg)', color: 'var(--c-ink)', fontFamily: 'Nunito, system-ui, sans-serif' }}
+            className="font-display font-bold leading-tight sm:leading-snug truncate max-w-full"
+            style={{ fontSize: 'var(--t-lg)', color: 'var(--c-ink)' }}
           >
             {title || t('app_title')}
           </h1>
           {profileName && (
             <p
-              className="truncate"
-              style={{ fontSize: 'var(--t-xs)', color: 'var(--c-muted)', lineHeight: 1.3 }}
+              className="truncate max-w-full font-medium"
+              style={{ fontSize: 'var(--t-xs)', color: 'var(--c-muted)', lineHeight: 1.35, marginTop: '2px' }}
             >
-              {profileName}{isEn ? '' : ' जी'}
+              {profileName}{isEn ? '' : (' ' + t('honorific_suffix'))}
             </p>
           )}
         </div>
 
         {/* Right: Aa toggle & Profile Avatar (tapping avatar opens profile) */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 flex-shrink-0">
           {showAaToggle && (
             <button
               onClick={cycleScale}
-              className="top-bar-btn text-xs font-bold"
+              className="top-bar-btn font-bold"
               aria-label={`Text size: ${FONT_SCALE_LABELS[fontScale].label}. Tap to cycle.`}
-              style={{ fontSize: 11, color: 'var(--c-muted)', minWidth: 36, fontWeight: 700 }}
+              style={{ fontSize: 'var(--t-xs)', color: 'var(--c-muted)', minWidth: 38, fontWeight: 700 }}
             >
               {FONT_SCALE_LABELS[fontScale].display}
             </button>
@@ -107,7 +109,7 @@ export function AppShell({
           {/* Profile Avatar Button: Tapping opens Profile & Settings */}
           <Link
             href="/profile"
-            className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#FDBA74] to-[#F472B6] text-white flex items-center justify-center font-bold text-xs shadow-sm active:scale-95 hover:scale-105 transition-all flex-shrink-0"
+            className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#FDBA74] to-[#F472B6] text-white flex items-center justify-center font-bold text-xs shadow-sm active:scale-95 hover:scale-105 transition-all flex-shrink-0"
             aria-label={`Open profile for ${profileName || 'user'}`}
           >
             {initial}

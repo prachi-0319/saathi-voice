@@ -33,6 +33,7 @@ export default function ProfilePage() {
   const router = useRouter();
   const { t, language, setLanguage, supportedLanguages } = useTranslation();
   const { fontScale, setFontScale, highContrast, toggleHighContrast } = useAppearance();
+  const isEn = language?.startsWith('en');
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [user, setUser] = useState<any>(null);
@@ -95,9 +96,9 @@ export default function ProfilePage() {
   };
 
   const scaleOptions: { scale: FontScale; label: string; desc: string }[] = [
-    { scale: 'normal', label: t('size_normal'), desc: '16px • Elegant default' },
-    { scale: 'large',  label: t('size_large'),  desc: '19px • Easy reading' },
-    { scale: 'xl',     label: t('size_xl'),     desc: '22px • Maximum clarity' },
+    { scale: 'normal', label: t('size_normal'), desc: t('size_normal_desc') },
+    { scale: 'large',  label: t('size_large'),  desc: t('size_large_desc') },
+    { scale: 'xl',     label: t('size_xl'),     desc: t('size_xl_desc') },
   ];
 
   return (
@@ -109,7 +110,7 @@ export default function ProfilePage() {
             {initial}
           </div>
           <h2 className="font-display font-extrabold text-2xl text-[#2B2A33]">
-            {profile.name} जी
+            {profile.name}{isEn ? '' : (' ' + t('honorific_suffix'))}
           </h2>
           <div className="flex items-center justify-center gap-1.5 mt-1">
             <span className="text-xs font-bold text-[#92400E] bg-[#FFFBEB] px-3 py-0.5 rounded-full">
@@ -144,7 +145,7 @@ export default function ProfilePage() {
               <h3 className="font-display font-bold text-base text-[#2B2A33]">
                 {t('language_setting')}
               </h3>
-              <p className="text-[11px] text-[#6B6880]">
+              <p className="text-xs text-[#6B6880]">
                 {t('language_setting_sub')}
               </p>
             </div>
@@ -168,7 +169,7 @@ export default function ProfilePage() {
                 >
                   <div className="min-w-0 pr-1">
                     <p className="text-sm font-bold truncate leading-tight">{l.nativeName}</p>
-                    <p className={`text-[10px] truncate mt-0.5 ${isSelected ? 'text-purple-100' : 'text-[#6B6880]'}`}>
+                    <p className={`text-xs truncate mt-0.5 ${isSelected ? 'text-purple-100' : 'text-[#6B6880]'}`}>
                       {l.name}
                     </p>
                   </div>
@@ -189,7 +190,7 @@ export default function ProfilePage() {
               <h3 className="font-display font-bold text-base text-[#2B2A33]">
                 {t('text_size_title')}
               </h3>
-              <p className="text-[11px] text-[#6B6880]">
+              <p className="text-xs text-[#6B6880]">
                 {t('text_size_sub')}
               </p>
             </div>
@@ -210,7 +211,7 @@ export default function ProfilePage() {
               >
                 <div>
                   <p className="text-sm font-bold leading-tight">{opt.label}</p>
-                  <p className="text-[10px] text-[#6B6880] mt-0.5">{opt.desc}</p>
+                  <p className="text-xs text-[#6B6880] mt-0.5">{opt.desc}</p>
                 </div>
                 {fontScale === opt.scale && (
                   <span className="w-5 h-5 rounded-full bg-[#0284C7] text-white flex items-center justify-center">
@@ -232,7 +233,7 @@ export default function ProfilePage() {
               <h4 className="font-display font-bold text-sm text-[#2B2A33]">
                 {t('contrast_title')}
               </h4>
-              <p className="text-[11px] text-[#6B6880]">
+              <p className="text-xs text-[#6B6880]">
                 {t('contrast_sub')}
               </p>
             </div>
@@ -293,7 +294,7 @@ export default function ProfilePage() {
 
               {user && (
                 <div className="p-3 rounded-xl bg-gray-50/70 text-xs text-[#6B6880] flex items-center justify-between">
-                  <span>खाता ईमेल (Email)</span>
+                  <span>{t('email_label')}</span>
                   <span className="font-semibold text-[#2B2A33]">{user.email}</span>
                 </div>
               )}

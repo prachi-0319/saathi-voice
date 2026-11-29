@@ -206,7 +206,7 @@ export default function FamilyPage() {
                             {member.name}
                           </p>
                           {isCurrentProfile && (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EA8A3A] text-white">
+                            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[#EA8A3A] text-white">
                               {t('you_tag')}
                             </span>
                           )}

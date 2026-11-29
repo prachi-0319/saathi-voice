@@ -13,9 +13,9 @@ export default function SettingsPage() {
   const { t } = useTranslation();
 
   const scaleOptions: { scale: FontScale; label: string; desc: string }[] = [
-    { scale: 'normal', label: t('size_normal'), desc: '16px base • Elegant default' },
-    { scale: 'large',  label: t('size_large'),  desc: '19px base • Easy reading' },
-    { scale: 'xl',     label: t('size_xl'),     desc: '22px base • Maximum clarity for elders' },
+    { scale: 'normal', label: t('size_normal'), desc: t('size_normal_desc') },
+    { scale: 'large',  label: t('size_large'),  desc: t('size_large_desc') },
+    { scale: 'xl',     label: t('size_xl'),     desc: t('size_xl_desc') },
   ];
 
   return (
@@ -108,7 +108,7 @@ export default function SettingsPage() {
               <h4 className="font-display font-bold text-xs text-[#92400E] leading-snug">
                 {t('warning_autotranslate_title')}
               </h4>
-              <p className="text-[11px] text-[#92400E]/80 mt-0.5 leading-relaxed">
+              <p className="text-xs text-[#92400E]/80 mt-0.5 leading-relaxed">
                 {t('warning_autotranslate_desc')}
               </p>
             </div>
@@ -124,7 +124,7 @@ export default function SettingsPage() {
               <h4 className="font-display font-bold text-xs text-[#0369A1] leading-snug">
                 {t('warning_apikey_title')}
               </h4>
-              <p className="text-[11px] text-[#0369A1]/80 mt-0.5 leading-relaxed">
+              <p className="text-xs text-[#0369A1]/80 mt-0.5 leading-relaxed">
                 {t('warning_apikey_desc')}
               </p>
             </div>
@@ -163,7 +163,7 @@ export default function SettingsPage() {
           </div>
           <h4 className="font-display font-extrabold text-base text-[#2B2A33]">Saathi Voice Companion</h4>
           <p className="text-xs text-[#6B6880] mt-0.5">{t('about_version')}</p>
-          <p className="text-[11px] text-[#6B6880] mt-2">
+          <p className="text-xs text-[#6B6880] mt-2">
             {t('about_tech')}
           </p>
         </div>

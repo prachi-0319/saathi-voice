@@ -112,6 +112,77 @@ describe('i18n: Language & Translation Layer', () => {
       assert.ok(!/[\u0900-\u097F]/.test(enVal), `Key ${key} in en-IN contains Devanagari: "${enVal}"`);
     }
   });
+
+  test('all supported regional languages have 100% complete translation dictionaries', () => {
+    const hiKeys = Object.keys(translations['hi-IN']);
+    const allSupportedCodes = SUPPORTED_LANGUAGES.map(l => l.code);
+
+    for (const code of allSupportedCodes) {
+      const dict = translations[code];
+      assert.ok(dict, `Dictionary missing entirely for supported language: "${code}"`);
+      for (const key of hiKeys) {
+        assert.ok(dict[key], `Missing key "${key}" in language "${code}"`);
+        assert.ok(typeof dict[key] === 'string' && dict[key].length > 0, `Empty key "${key}" in language "${code}"`);
+      }
+    }
+  });
+
+  test('returns native Gujarati strings when gu-IN is requested', () => {
+    assert.strictEqual(getTranslation('gu-IN', 'app_title'), 'સાથી');
+    assert.strictEqual(getTranslation('gu-IN', 'nav_talk'), 'વાત કરો');
+    assert.strictEqual(getTranslation('gu-IN', 'nav_medicine'), 'દવા');
+    assert.strictEqual(getTranslation('gu-IN', 'nav_family'), 'પરિવાર');
+    assert.strictEqual(getTranslation('gu-IN', 'nav_help'), 'મદદ');
+    assert.strictEqual(getTranslation('gu-IN', 'profile_title'), 'મારી પ્રોફાઇલ (Profile)');
+    assert.strictEqual(getTranslation('gu-IN', 'honorific_suffix'), 'જી');
+    assert.strictEqual(getTranslation('gu-IN', 'size_normal_desc'), '16px • સામાન્ય માપ');
+    const interpolated = getTranslation('gu-IN', 'member_added_success', { name: 'દાદાજી' });
+    assert.strictEqual(interpolated, 'દાદાજી ને પરિવારમાં ઉમેરવામાં આવ્યા!');
+  });
+
+  test('returns native Marathi strings when mr-IN is requested', () => {
+    assert.strictEqual(getTranslation('mr-IN', 'app_title'), 'साथी');
+    assert.strictEqual(getTranslation('mr-IN', 'nav_talk'), 'बोलूया');
+    assert.strictEqual(getTranslation('mr-IN', 'nav_medicine'), 'औषध');
+    assert.strictEqual(getTranslation('mr-IN', 'nav_family'), 'कुटुंब');
+    assert.strictEqual(getTranslation('mr-IN', 'nav_help'), 'मदत');
+    assert.strictEqual(getTranslation('mr-IN', 'profile_title'), 'माझे प्रोफाइल (Profile)');
+    assert.strictEqual(getTranslation('mr-IN', 'honorific_suffix'), 'जी');
+    assert.strictEqual(getTranslation('mr-IN', 'size_normal_desc'), '16px • सामान्य आकार');
+  });
+
+  test('returns native Bengali strings when bn-IN is requested', () => {
+    assert.strictEqual(getTranslation('bn-IN', 'app_title'), 'সাথী');
+    assert.strictEqual(getTranslation('bn-IN', 'nav_talk'), 'কথা বলুন');
+    assert.strictEqual(getTranslation('bn-IN', 'nav_medicine'), 'ওষুধ');
+    assert.strictEqual(getTranslation('bn-IN', 'nav_family'), 'পরিবার');
+    assert.strictEqual(getTranslation('bn-IN', 'nav_help'), 'সাহায্য');
+    assert.strictEqual(getTranslation('bn-IN', 'profile_title'), 'আমার প্রোফাইল (Profile)');
+    assert.strictEqual(getTranslation('bn-IN', 'honorific_suffix'), 'জী');
+    assert.strictEqual(getTranslation('bn-IN', 'size_normal_desc'), '16px • স্বাভাবিক আকার');
+  });
+
+  test('returns native Tamil strings when ta-IN is requested', () => {
+    assert.strictEqual(getTranslation('ta-IN', 'app_title'), 'சாதி');
+    assert.strictEqual(getTranslation('ta-IN', 'nav_talk'), 'பேசுங்கள்');
+    assert.strictEqual(getTranslation('ta-IN', 'nav_medicine'), 'மருந்து');
+    assert.strictEqual(getTranslation('ta-IN', 'nav_family'), 'குடும்பம்');
+    assert.strictEqual(getTranslation('ta-IN', 'nav_help'), 'உதவி');
+    assert.strictEqual(getTranslation('ta-IN', 'profile_title'), 'என் சுயவிவரம் (Profile)');
+    assert.strictEqual(getTranslation('ta-IN', 'honorific_suffix'), 'அவர்கள்');
+    assert.strictEqual(getTranslation('ta-IN', 'size_normal_desc'), '16px • இயல்பான அளவு');
+  });
+
+  test('returns native Telugu strings when te-IN is requested', () => {
+    assert.strictEqual(getTranslation('te-IN', 'app_title'), 'సాథీ');
+    assert.strictEqual(getTranslation('te-IN', 'nav_talk'), 'మాట్లాడండి');
+    assert.strictEqual(getTranslation('te-IN', 'nav_medicine'), 'మందులు');
+    assert.strictEqual(getTranslation('te-IN', 'nav_family'), 'కుటుంబం');
+    assert.strictEqual(getTranslation('te-IN', 'nav_help'), 'సహాయం');
+    assert.strictEqual(getTranslation('te-IN', 'profile_title'), 'నా ప్రొఫైల్ (Profile)');
+    assert.strictEqual(getTranslation('te-IN', 'honorific_suffix'), 'గారు');
+    assert.strictEqual(getTranslation('te-IN', 'size_normal_desc'), '16px • సాధారణ పరిమాణం');
+  });
 });
 
 describe('i18n: Language Meta Helper', () => {

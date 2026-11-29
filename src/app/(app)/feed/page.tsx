@@ -142,7 +142,7 @@ export default function FeedPage() {
               <p className="text-xs font-bold text-[#92400E] leading-tight">
                 {t('speak_to_family')}
               </p>
-              <p className="text-[11px] text-[#92400E]/70">
+              <p className="text-xs text-[#92400E]/70">
                 {t('speak_to_family_sub')}
               </p>
             </div>
@@ -212,7 +212,7 @@ export default function FeedPage() {
                           <p className="font-display font-bold text-sm text-[#2B2A33] truncate">
                             {msg.from_name}
                           </p>
-                          <span className="text-[10px] text-[#6B6880] flex-shrink-0 flex items-center gap-1">
+                          <span className="text-xs text-[#6B6880] flex-shrink-0 flex items-center gap-1">
                             <Clock size={11} />
                             <span>
                               {new Date(msg.created_at).toLocaleTimeString([], {
@@ -223,7 +223,7 @@ export default function FeedPage() {
                         </div>
 
                         {isEmergency && (
-                          <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-bold mt-1">
+                          <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-xs font-bold mt-1">
                             <AlertCircle size={12} />
                             <span>{t('emergency_alert_badge')}</span>
                           </div>
@@ -236,7 +236,7 @@ export default function FeedPage() {
                         </p>
 
                         {isVoice && (
-                          <div className="mt-1.5 flex items-center gap-1 text-[11px] text-[#6B6880] font-medium">
+                          <div className="mt-1.5 flex items-center gap-1 text-xs text-[#6B6880] font-medium">
                             <Mic size={12} className="text-[#7C3AED]" />
                             <span>{t('voice_note_badge')}</span>
                           </div>
