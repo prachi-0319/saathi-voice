@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ProfileCard } from '@/components/ui/ProfileCard';
-import { BigButton } from '@/components/ui/BigButton';
 import Link from 'next/link';
 
 interface Profile {
@@ -25,29 +24,31 @@ export default function HomePage() {
 
   useEffect(() => {
     async function load() {
-      const res = await fetch('/api/auth/me');
-      if (!res.ok) { router.push('/login'); return; }
-      const data = await res.json();
-      setProfiles(data.profiles || []);
+      try {
+        const res = await fetch('/api/auth/me');
+        if (!res.ok) { router.push('/login'); return; }
+        const data = await res.json();
+        setProfiles(data.profiles || []);
 
-      // Load family profiles too
-      if (data.families?.length > 0) {
-        const family = data.families[0];
-        setFamilyName(family.name);
-        const famRes = await fetch(`/api/family?familyId=${family.id}`);
-        if (famRes.ok) {
-          const famData = await famRes.json();
-          // Show all family members, not just the creator's profiles
-          setFamilyProfiles(famData.members || []);
+        if (data.families?.length > 0) {
+          const family = data.families[0];
+          setFamilyName(family.name);
+          const famRes = await fetch(`/api/family?familyId=${family.id}`);
+          if (famRes.ok) {
+            const famData = await famRes.json();
+            setFamilyProfiles(famData.members || []);
+          }
         }
+      } catch {
+        router.push('/login');
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     }
     load();
-  }, []);
+  }, [router]);
 
   function selectProfile(profile: Profile) {
-    // Store in sessionStorage so app pages can read it
     sessionStorage.setItem('activeProfile', JSON.stringify(profile));
     router.push('/talk');
   }
@@ -59,39 +60,46 @@ export default function HomePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-saathi-bg flex items-center justify-center">
+      <div className="min-h-screen bg-saathi-bg flex items-center justify-center p-4">
         <div className="text-center">
-          <div className="text-6xl mb-4 animate-bounce-slow">🌸</div>
-          <p className="text-2xl text-saathi-muted">Loading...</p>
+          <div className="text-5xl mb-3 animate-bounce-slow">🌸</div>
+          <p className="text-xl text-saathi-muted font-bold">एक पल... Loading</p>
         </div>
       </div>
     );
   }
 
-  // Merge and deduplicate profiles
+  // Deduplicate and combine profiles
   const allProfiles = [...familyProfiles];
   profiles.forEach(p => {
     if (!allProfiles.find(fp => fp.id === p.id)) allProfiles.push(p);
   });
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-saathi-warm to-saathi-bg px-4 py-8">
-      <div className="max-w-lg mx-auto">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <div className="text-7xl mb-3">🌸</div>
-          <h1 className="text-4xl font-bold text-saathi-primary">नमस्ते!</h1>
+    <div className="min-h-screen bg-gradient-to-b from-saathi-warm/50 via-saathi-bg to-saathi-bg px-4 py-6 safe-top safe-bottom">
+      <div className="max-w-md mx-auto w-full">
+        {/* Top Header Card */}
+        <div className="text-center pt-2 mb-6">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-white shadow-gentle mb-3 text-3xl">
+            🌸
+          </div>
+          <h1 className="text-3xl font-extrabold text-saathi-primary">
+            नमस्ते!
+          </h1>
           {familyName && (
-            <p className="text-2xl text-saathi-text mt-2 font-medium">{familyName}</p>
+            <p className="text-xl font-bold text-saathi-text mt-1">{familyName}</p>
           )}
-          <p className="text-[24px] text-saathi-muted mt-2 font-medium">
+          <p className="text-2xl font-bold text-saathi-text mt-2">
             Who is talking?
+          </p>
+          <p className="text-base text-saathi-muted mt-0.5">
+            अपनी फोटो या नाम पर टैप करें
           </p>
         </div>
 
-        {/* Profile grid */}
+        {/* Profiles Grid - Optimized for 375px screens */}
         {allProfiles.length > 0 ? (
-          <div className="grid grid-cols-2 gap-5 mb-8">
+          <div className="grid grid-cols-2 gap-3.5 mb-8">
             {allProfiles.map(profile => (
               <ProfileCard
                 key={profile.id}
@@ -102,26 +110,29 @@ export default function HomePage() {
             ))}
           </div>
         ) : (
-          <div className="card text-center py-12 mb-8">
-            <p className="text-2xl text-saathi-muted">No profiles yet</p>
+          <div className="card text-center py-8 mb-8">
+            <p className="text-lg text-saathi-muted mb-4">कोई प्रोफ़ाइल नहीं मिली</p>
+            <Link href="/family/add-member" className="btn-primary inline-flex">
+              + प्रोफ़ाइल जोड़ें
+            </Link>
           </div>
         )}
 
-        {/* Admin options */}
-        <div className="space-y-3">
-          {profiles.some(p => p.is_admin) && (
-            <>
-              <Link href="/family" className="btn-outline w-full text-center block">
-                👨‍👩‍👧 Family Dashboard
-              </Link>
-              <Link href="/family/add-member" className="btn-secondary w-full text-center block">
-                ➕ Add Family Member
-              </Link>
-            </>
-          )}
-          <BigButton onClick={logout} variant="outline" fullWidth>
-            🚪 Logout
-          </BigButton>
+        {/* Bottom Actions */}
+        <div className="space-y-3 pt-2 text-center">
+          <Link
+            href="/family/add-member"
+            className="block py-3.5 px-4 rounded-2xl bg-white border border-saathi-border text-saathi-primary text-base font-bold shadow-sm active:scale-[0.98] transition-all"
+          >
+            + परिवार का नया सदस्य जोड़ें (Add Member)
+          </Link>
+
+          <button
+            onClick={logout}
+            className="text-saathi-muted text-base font-bold py-2 hover:text-saathi-danger transition-colors"
+          >
+            Log Out (बाहर निकलें)
+          </button>
         </div>
       </div>
     </div>

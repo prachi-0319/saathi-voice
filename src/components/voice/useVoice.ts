@@ -40,7 +40,15 @@ export function useVoice({ language = 'hi-IN', onTranscript }: UseVoiceOptions =
         body: JSON.stringify({ text, language }),
       });
 
-      if (!res.ok) throw new Error('TTS API failed');
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || contentType.includes('application/json')) {
+        const json = await res.json().catch(() => ({}));
+        if (json.fallback || json.noKey || !res.ok) {
+          console.info('[Saathi Voice] Using browser SpeechSynthesis fallback (Keyless/Sarvam fallback).');
+          await browserSpeak(text, language);
+          return;
+        }
+      }
 
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
@@ -60,7 +68,7 @@ export function useVoice({ language = 'hi-IN', onTranscript }: UseVoiceOptions =
       });
     } catch (err: any) {
       // Fallback to browser TTS
-      console.warn('[Saathi Voice] Sarvam TTS failed or unavailable. Falling back to browser SpeechSynthesis. Text:', text, 'Error:', err?.message);
+      console.warn('[Saathi Voice] Falling back to browser SpeechSynthesis. Text:', text, 'Error:', err?.message);
       await browserSpeak(text, language);
     } finally {
       setState('idle');
@@ -146,10 +154,16 @@ export function useVoice({ language = 'hi-IN', onTranscript }: UseVoiceOptions =
       formData.append('language', language);
 
       const res = await fetch('/api/stt', { method: 'POST', body: formData });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({ fallback: true }));
 
-      if (data.fallback || !data.transcript) {
-        // Sarvam failed or audio could not be transcribed
+      if (data.fallback || data.noKey) {
+        console.info('[Saathi Voice] Sarvam STT key not set or unavailable. Falling back to browser SpeechRecognition.');
+        startBrowserSTT();
+        return;
+      }
+
+      if (!data.transcript) {
+        // Audio could not be transcribed
         const msg = language === 'hi-IN'
           ? 'माफ़ कीजिए, मैं समझ नहीं पाया। कृपया फिर से बोलिए जी।'
           : 'Sorry, could you say that again?';

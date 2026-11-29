@@ -1,8 +1,14 @@
 // scripts/migrate.js
 const Database = require('better-sqlite3');
 const path = require('path');
+const fs = require('fs');
 
 const dbPath = process.env.DATABASE_URL || './saathi.db';
+const dir = path.dirname(dbPath);
+if (dir && dir !== '.' && !fs.existsSync(dir)) {
+  fs.mkdirSync(dir, { recursive: true });
+}
+
 const db = new Database(dbPath);
 
 db.pragma('journal_mode = WAL');

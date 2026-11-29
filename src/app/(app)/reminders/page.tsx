@@ -44,7 +44,7 @@ export default function RemindersPage() {
     const p = JSON.parse(stored);
     setProfile(p);
     loadReminders(p.id);
-  }, []);
+  }, [router]);
 
   async function loadReminders(profileId: string) {
     setLoading(true);
@@ -106,38 +106,42 @@ export default function RemindersPage() {
 
   return (
     <AppShell profileName={profile.name} onBack={() => router.push('/talk')} title="दवाई Reminders">
-      <div className="space-y-6 pb-8">
+      <div className="space-y-4 pb-12">
         {/* Voice control banner */}
-        <div className="card bg-saathi-warm flex flex-col items-center py-5">
-          <p className="text-2xl font-medium text-saathi-muted mb-3 text-center">
-            माइक दबाकर बोलें: "बीपी की गोली 8 बजे लगाओ"
+        <div className="card-peach flex flex-col items-center py-4 text-center">
+          <p className="text-base sm:text-lg font-bold text-saathi-text mb-2">
+            🎙️ बोलकर दवाई लगाएं: "बीपी की गोली 8 बजे लगाओ"
           </p>
           <MicButton state={state} onToggle={toggleListening} size="normal" />
         </div>
 
         {/* Success message banner */}
         {message && (
-          <div className="card bg-green-50 border-green-300">
-            <p className="text-green-800 text-2xl font-semibold">✅ {message}</p>
+          <div className="p-3.5 rounded-2xl bg-saathi-successSoft border border-saathi-success/25 text-saathi-success text-base font-bold flex items-center gap-2">
+            <span>✅</span>
+            <span>{message}</span>
           </div>
         )}
 
-        {/* Header + Add reminder "+" button */}
-        <div className="flex items-center justify-between">
-          <h2 className="text-3xl font-bold text-saathi-text">दवाइयाँ</h2>
+        {/* Section Header with "+" Toggle Button */}
+        <div className="flex items-center justify-between pt-1">
+          <div>
+            <h2 className="text-2xl font-extrabold text-saathi-text">दवाइयाँ</h2>
+            <p className="text-sm text-saathi-muted font-medium">Daily Medicine Schedule</p>
+          </div>
           <button
             onClick={() => setShowAddForm(!showAddForm)}
-            className="btn-primary min-h-[64px] px-6 text-2xl font-bold flex items-center gap-2"
+            className="min-h-[48px] px-4 py-2 rounded-2xl bg-saathi-primary text-white text-base font-bold flex items-center gap-2 shadow-gentle active:scale-95 transition-all"
             aria-label="Add Reminder"
           >
-            <span className="text-3xl font-bold">{showAddForm ? '✕' : '+'}</span>
+            <span className="text-xl font-bold">{showAddForm ? '✕' : '+'}</span>
             <span>{showAddForm ? 'बंद करें' : 'नई दवाई'}</span>
           </button>
         </div>
 
-        {/* Add reminder modal / form behind "+" button */}
+        {/* Add reminder card behind "+" button */}
         {showAddForm && (
-          <div className="card border-2 border-saathi-primary shadow-lg bg-white animate-in fade-in duration-200">
+          <div className="card p-5 border border-saathi-primary/30 shadow-gentle bg-white animate-in fade-in duration-200">
             <AddReminderForm
               profileId={profile.id}
               onAdded={() => {
@@ -150,54 +154,65 @@ export default function RemindersPage() {
           </div>
         )}
 
-        {/* Medicine list: Large card for each medicine */}
+        {/* Medicine list: Large pastel card for each medicine */}
         {loading ? (
           <div className="card text-center py-8">
-            <p className="text-2xl text-saathi-muted">Loading...</p>
+            <p className="text-lg text-saathi-muted font-bold">एक पल... Loading</p>
           </div>
         ) : reminders.length === 0 ? (
           <div className="card text-center py-10">
-            <p className="text-2xl text-saathi-muted">कोई रिमाइंडर नहीं है</p>
-            <p className="text-xl text-saathi-muted mt-2">माइक दबाकर बोलें या ऊपर "+" बटन दबाएं</p>
+            <div className="text-4xl mb-2">💊</div>
+            <p className="text-xl font-bold text-saathi-text">कोई रिमाइंडर नहीं है</p>
+            <p className="text-base text-saathi-muted mt-1">
+              माइक दबाकर बोलें या ऊपर "+" बटन दबाएं
+            </p>
           </div>
         ) : (
-          <div className="space-y-5">
+          <div className="space-y-3.5">
             {reminders.map(reminder => {
               const log = getLogForReminder(reminder.id);
               const taken = !!log?.taken_at;
               return (
                 <div
                   key={reminder.id}
-                  className={`card p-6 border-2 transition-all shadow-sm ${
-                    taken
-                      ? 'bg-green-50/70 border-green-300'
-                      : 'bg-white border-saathi-border'
-                  }`}
+                  className={`
+                    p-4 sm:p-5 rounded-3xl transition-all shadow-gentle-card border
+                    ${taken
+                      ? 'bg-saathi-successSoft/70 border-saathi-success/20'
+                      : 'bg-white border-saathi-border/60 hover:shadow-gentle'
+                    }
+                  `}
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                      <p className="text-[26px] font-bold text-saathi-text leading-tight">
-                        💊 {reminder.medicine_name}
-                      </p>
-                      <p className="text-[22px] font-medium text-saathi-muted mt-2">
-                        समय: {reminder.dose_time} बजे
-                      </p>
+                  <div className="flex flex-col gap-3">
+                    <div className="flex items-start gap-3">
+                      <div className="w-12 h-12 rounded-2xl bg-saathi-warm flex items-center justify-center text-2xl flex-shrink-0 shadow-sm">
+                        💊
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xl sm:text-2xl font-extrabold text-saathi-text leading-tight truncate">
+                          {reminder.medicine_name}
+                        </p>
+                        <p className="text-base text-saathi-muted font-semibold mt-1 flex items-center gap-1.5">
+                          <span>⏰</span>
+                          <span>समय: {reminder.dose_time} बजे</span>
+                        </p>
+                      </div>
                     </div>
 
-                    <div className="pt-2 sm:pt-0">
+                    <div className="pt-1">
                       {taken ? (
-                        <div className="flex items-center gap-3 bg-green-100 text-green-800 px-6 py-3 rounded-2xl min-h-[64px] border border-green-300">
-                          <span className="text-3xl font-extrabold text-green-700">✓</span>
-                          <span className="text-[24px] font-bold">Taken</span>
+                        <div className="flex items-center justify-center gap-2 bg-saathi-successSoft text-saathi-success px-4 py-3 rounded-2xl min-h-[52px] border border-saathi-success/30 font-bold text-lg">
+                          <span className="text-xl">✓</span>
+                          <span>Taken (ले ली)</span>
                         </div>
                       ) : (
-                        <BigButton
+                        <button
                           onClick={() => markTaken(reminder.id, reminder.medicine_name)}
-                          variant="success"
-                          className="w-full sm:w-auto min-h-[64px] px-8 text-[22px] font-bold"
+                          className="w-full min-h-[52px] py-3 px-5 rounded-2xl bg-saathi-success hover:bg-emerald-600 text-white font-bold text-lg shadow-gentle active:scale-[0.98] transition-all flex items-center justify-center gap-2"
                         >
-                          I took it
-                        </BigButton>
+                          <span>✓</span>
+                          <span>I took it (दवाई ले ली)</span>
+                        </button>
                       )}
                     </div>
                   </div>
@@ -228,49 +243,58 @@ function AddReminderForm({
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
-    if (!name) return;
+    if (!name.trim()) return;
     setAdding(true);
-    await fetch('/api/reminders', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ profileId, medicineName: name, doseTime: time }),
-    });
-    const reply = language === 'hi-IN'
-      ? `${name} की रिमाइंडर ${time} बजे के लिए जोड़ दी गई है जी।`
-      : `Reminder for ${name} added at ${time}.`;
-    speak(reply);
-    setName('');
-    setAdding(false);
-    onAdded();
+    try {
+      await fetch('/api/reminders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profileId, medicineName: name.trim(), doseTime: time }),
+      });
+      const reply = language === 'hi-IN'
+        ? `${name} की रिमाइंडर ${time} बजे के लिए जोड़ दी गई है जी।`
+        : `Reminder for ${name} added at ${time}.`;
+      speak(reply);
+      setName('');
+      onAdded();
+    } finally {
+      setAdding(false);
+    }
   }
 
   return (
     <div>
-      <h3 className="text-2xl font-bold text-saathi-text mb-4">नई दवाई जोड़ें</h3>
-      <form onSubmit={add} className="space-y-4">
+      <h3 className="text-xl font-bold text-saathi-text mb-3">नई दवाई जोड़ें (Add Medicine)</h3>
+      <form onSubmit={add} className="space-y-3.5">
         <div>
-          <label className="text-[22px] font-medium block mb-2">दवाई का नाम / Medicine Name</label>
+          <label className="text-base font-bold text-saathi-text block mb-1">
+            💊 दवाई का नाम / Medicine Name
+          </label>
           <input
             type="text"
             value={name}
             onChange={e => setName(e.target.value)}
             placeholder="जैसे: बीपी की गोली"
-            className="w-full border-2 border-saathi-border rounded-2xl px-4 py-4 text-[22px] focus:border-saathi-primary outline-none"
+            className="w-full border border-saathi-border rounded-2xl px-4 py-3 text-lg focus:border-saathi-primary outline-none bg-saathi-bg/40 min-h-[50px]"
             required
           />
         </div>
         <div>
-          <label className="text-[22px] font-medium block mb-2">समय / Time</label>
+          <label className="text-base font-bold text-saathi-text block mb-1">
+            ⏰ समय / Time
+          </label>
           <input
             type="time"
             value={time}
             onChange={e => setTime(e.target.value)}
-            className="w-full border-2 border-saathi-border rounded-2xl px-4 py-4 text-[22px] focus:border-saathi-primary outline-none min-h-[64px]"
+            className="w-full border border-saathi-border rounded-2xl px-4 py-3 text-lg focus:border-saathi-primary outline-none bg-saathi-bg/40 min-h-[50px]"
           />
         </div>
-        <BigButton fullWidth disabled={adding} className="min-h-[64px] text-[22px]">
-          {adding ? 'जोड़ रहे हैं...' : 'दवाई जोड़ें'}
-        </BigButton>
+        <div className="pt-1">
+          <BigButton type="submit" fullWidth disabled={adding}>
+            {adding ? 'जोड़ रहे हैं...' : '✅ दवाई जोड़ें (Save)'}
+          </BigButton>
+        </div>
       </form>
     </div>
   );

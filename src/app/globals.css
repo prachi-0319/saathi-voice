@@ -4,9 +4,9 @@
 
 @layer base {
   :root {
-    --saathi-bg: #FFF8F0;
-    --saathi-primary: #E8734A;
-    --saathi-text: #2D2D2D;
+    --saathi-bg: #FFFDF9;
+    --saathi-primary: #F07A48;
+    --saathi-text: #26201B;
   }
 
   * {
@@ -14,117 +14,115 @@
   }
 
   html {
-    font-size: 22px; /* Base for elders - all text 22px or larger */
+    font-size: 18px; /* Clean readable mobile base for elders */
     -webkit-tap-highlight-color: transparent;
-  }
-
-  body {
-    font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
-    background-color: var(--saathi-bg);
-    color: var(--saathi-text);
-    font-size: 22px;
-    line-height: 1.6;
     overflow-x: hidden;
   }
 
-  /* Ensure all text elements are at least 22px */
-  p, span, a, button, input, select, textarea, label {
-    font-size: max(22px, 1rem);
+  body {
+    font-family: 'Inter', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--saathi-bg);
+    color: var(--saathi-text);
+    font-size: 18px;
+    line-height: 1.5;
+    overflow-x: hidden;
+    margin: 0;
+    padding: 0;
+    -webkit-font-smoothing: antialiased;
   }
 
-  /* Hindi/Devanagari text */
-  .hindi {
-    font-family: 'Noto Sans Devanagari', sans-serif;
+  /* Accessible touch targets - min 48px */
+  button, input, select, textarea {
+    min-height: 48px;
+    font-size: 18px;
+    font-family: inherit;
   }
 
-  /* Make all buttons large and touchable (at least 64px tall) */
-  button, .btn-primary, .btn-secondary, .btn-outline, .btn-danger {
-    min-height: 64px;
-    cursor: pointer;
-    touch-action: manipulation;
-    user-select: none;
-    font-size: max(22px, 1rem);
-  }
-
-  input, select, textarea {
-    min-height: 64px;
-    font-size: 22px;
-    padding: 0.75rem 1rem;
+  /* Respect text sizing without breaking pills/badges */
+  p, span, label, input, select, textarea, button {
+    word-break: break-word;
   }
 }
 
 @layer components {
+  /* Warm pastel button styles */
   .btn-primary {
-    @apply bg-saathi-primary text-white rounded-2xl px-6 py-4 text-xl font-semibold
-           min-h-[64px] flex items-center justify-center gap-3
-           active:scale-95 transition-all duration-150 shadow-md
+    @apply bg-saathi-primary text-white rounded-2xl px-5 py-3.5 text-lg font-bold
+           min-h-[56px] flex items-center justify-center gap-2.5
+           shadow-gentle active:scale-[0.98] transition-all duration-150
            hover:bg-saathi-primaryLight;
   }
 
   .btn-secondary {
-    @apply bg-saathi-secondary text-white rounded-2xl px-6 py-4 text-xl font-semibold
-           min-h-[64px] flex items-center justify-center gap-3
-           active:scale-95 transition-all duration-150 shadow-md;
+    @apply bg-saathi-secondary text-white rounded-2xl px-5 py-3.5 text-lg font-bold
+           min-h-[56px] flex items-center justify-center gap-2.5
+           shadow-gentle active:scale-[0.98] transition-all duration-150;
+  }
+
+  .btn-pastel-peach {
+    @apply bg-saathi-primarySoft text-saathi-primary border border-saathi-primary/20
+           rounded-2xl px-5 py-3.5 text-lg font-bold min-h-[56px]
+           flex items-center justify-center gap-2.5 active:scale-[0.98] transition-all;
+  }
+
+  .btn-pastel-sky {
+    @apply bg-saathi-secondarySoft text-saathi-secondary border border-saathi-secondary/20
+           rounded-2xl px-5 py-3.5 text-lg font-bold min-h-[56px]
+           flex items-center justify-center gap-2.5 active:scale-[0.98] transition-all;
   }
 
   .btn-outline {
-    @apply border-2 border-saathi-primary text-saathi-primary bg-transparent rounded-2xl px-6 py-4 text-xl font-semibold
-           min-h-[64px] flex items-center justify-center gap-3
-           active:scale-95 transition-all duration-150;
+    @apply border border-saathi-primary/30 text-saathi-primary bg-white/80 rounded-2xl px-5 py-3.5 text-lg font-bold
+           min-h-[56px] flex items-center justify-center gap-2.5
+           active:scale-[0.98] transition-all shadow-sm;
   }
 
   .btn-danger {
-    @apply bg-saathi-danger text-white rounded-2xl px-6 py-4 text-xl font-semibold
-           min-h-[64px] flex items-center justify-center gap-3
-           active:scale-95 transition-all duration-150 shadow-md;
+    @apply bg-saathi-danger text-white rounded-2xl px-5 py-3.5 text-lg font-bold
+           min-h-[56px] flex items-center justify-center gap-2.5
+           shadow-gentle active:scale-[0.98] transition-all duration-150;
   }
 
+  /* Soft rounded cards with gentle shadows - never boxy, no heavy borders */
   .card {
-    @apply bg-saathi-card rounded-3xl p-5 shadow-sm border border-saathi-border;
+    @apply bg-white rounded-3xl p-5 shadow-gentle-card border border-saathi-border/60;
+  }
+
+  .card-peach {
+    @apply bg-saathi-primarySoft rounded-3xl p-5 shadow-gentle border border-saathi-primary/15;
+  }
+
+  .card-sky {
+    @apply bg-saathi-secondarySoft rounded-3xl p-5 shadow-gentle border border-saathi-secondary/15;
+  }
+
+  .card-mint {
+    @apply bg-saathi-successSoft rounded-3xl p-5 shadow-gentle border border-saathi-success/15;
+  }
+
+  .card-rose {
+    @apply bg-saathi-dangerSoft rounded-3xl p-5 shadow-gentle border border-saathi-danger/15;
   }
 
   .page-container {
-    @apply max-w-lg mx-auto px-4 py-6 min-h-screen;
-  }
-
-  .big-text {
-    @apply text-2xl font-semibold text-saathi-text leading-relaxed;
-  }
-
-  .section-title {
-    @apply text-3xl font-bold text-saathi-text mb-4;
+    @apply w-full max-w-md mx-auto px-4 py-4 min-h-[calc(100vh-80px)];
   }
 }
 
-/* Mic button pulse animation */
-@keyframes mic-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(232, 115, 74, 0.6); }
-  50% { box-shadow: 0 0 0 20px rgba(232, 115, 74, 0); }
+/* Pulse animation for voice listening */
+@keyframes mic-gentle-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(240, 122, 72, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 16px rgba(240, 122, 72, 0);
+  }
 }
 
 .mic-listening {
-  animation: mic-pulse 1.5s ease-in-out infinite;
+  animation: mic-gentle-pulse 1.8s ease-in-out infinite;
 }
 
-/* Wave bars animation */
-@keyframes wave-bar {
-  0%, 100% { height: 8px; }
-  50% { height: 32px; }
-}
-
-.wave-bar {
-  width: 6px;
-  background: var(--saathi-primary);
-  border-radius: 3px;
-  animation: wave-bar 0.8s ease-in-out infinite;
-}
-
-.wave-bar:nth-child(1) { animation-delay: 0s; }
-.wave-bar:nth-child(2) { animation-delay: 0.1s; }
-.wave-bar:nth-child(3) { animation-delay: 0.2s; }
-.wave-bar:nth-child(4) { animation-delay: 0.3s; }
-.wave-bar:nth-child(5) { animation-delay: 0.4s; }
-
-/* Safe area for mobile notch */
-.safe-top { padding-top: env(safe-area-inset-top); }
-.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+/* Safe areas */
+.safe-top { padding-top: max(env(safe-area-inset-top), 0.5rem); }
+.safe-bottom { padding-bottom: max(env(safe-area-inset-bottom), 0.5rem); }

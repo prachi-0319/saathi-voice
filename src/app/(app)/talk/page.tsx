@@ -1,12 +1,11 @@
 'use client';
 // src/app/(app)/talk/page.tsx — Main voice interface
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useVoice } from '@/components/voice/useVoice';
 import { MicButton } from '@/components/voice/MicButton';
 import { ResponseCard } from '@/components/voice/ResponseCard';
 import { AppShell } from '@/components/layout/AppShell';
-import { BigButton } from '@/components/ui/BigButton';
 import { parseIntent } from '@/lib/intent';
 
 interface Profile {
@@ -24,13 +23,25 @@ export default function TalkPage() {
   const [response, setResponse] = useState('');
   const [currentTranscript, setCurrentTranscript] = useState('');
   const [isError, setIsError] = useState(false);
+  const [noKeyNotice, setNoKeyNotice] = useState(false);
+  const [isNoKeyMode, setIsNoKeyMode] = useState(false);
 
   useEffect(() => {
     const stored = sessionStorage.getItem('activeProfile');
     if (!stored) { router.push('/home'); return; }
     const p = JSON.parse(stored);
     setProfile(p);
-  }, []);
+
+    // Check if running in keyless mode
+    fetch('/api/config')
+      .then(res => res.json())
+      .then(cfg => {
+        if (!cfg.sarvamConfigured) {
+          setIsNoKeyMode(true);
+        }
+      })
+      .catch(() => {});
+  }, [router]);
 
   const { state, speak, toggleListening } = useVoice({
     language: profile?.language || 'hi-IN',
@@ -44,7 +55,6 @@ export default function TalkPage() {
 
     // Speak "one moment" immediately in Devanagari
     const thinking = profile.language === 'hi-IN' ? 'एक पल, सोच रहा हूँ...' : 'One moment...';
-    // Don't await — it'll play while we process
     speak(thinking);
 
     const intent = parseIntent(text);
@@ -80,6 +90,9 @@ export default function TalkPage() {
         body: JSON.stringify({ question, language }),
       });
       const data = await res.json();
+      if (data.noKey) {
+        setNoKeyNotice(true);
+      }
       const answer = data.answer || (language === 'hi-IN' ? 'माफ़ कीजिए, मैं समझ नहीं पाया।' : 'Sorry, I could not understand.');
       setResponse(answer);
       await speak(answer);
@@ -188,13 +201,14 @@ export default function TalkPage() {
     }
   }
 
-  // Greet on mount
+  // Friendly greeting on mount
   useEffect(() => {
     if (profile) {
       const greeting = profile.language === 'hi-IN'
         ? `नमस्ते ${profile.name} जी! मैं साथी हूँ। माइक दबाइए और बोलिए।`
         : `Hello ${profile.name}! I am Saathi. Tap the mic and speak.`;
-      setTimeout(() => speak(greeting), 500);
+      const t = setTimeout(() => speak(greeting), 600);
+      return () => clearTimeout(t);
     }
   }, [profile?.id]);
 
@@ -202,59 +216,103 @@ export default function TalkPage() {
 
   return (
     <AppShell profileName={profile.name} onBack={() => router.push('/home')} title="Saathi">
-      <div className="flex flex-col items-center justify-between min-h-[75vh] py-4">
-        {/* Top: Single line above the mic */}
-        <div className="w-full text-center pt-2">
-          <p className="text-[26px] font-bold text-saathi-text tracking-wide">
+      <div className="flex flex-col items-center justify-between min-h-[calc(100vh-160px)] pb-2">
+        {/* Top: Notice & "Tap and speak" */}
+        <div className="w-full text-center pt-1">
+          {/* Keyless Mode Friendly Notice */}
+          {isNoKeyMode && (
+            <div className="mb-2 p-2.5 rounded-2xl bg-saathi-warm/80 border border-saathi-warmDark text-saathi-muted text-xs sm:text-sm font-semibold flex items-center justify-center gap-2">
+              <span>🎙️</span>
+              <span>ब्राउज़र वॉइस मोड (Browser speech mode active • No keys required)</span>
+            </div>
+          )}
+
+          <p className="text-2xl sm:text-3xl font-extrabold text-saathi-text tracking-wide">
             Tap and speak
+          </p>
+          <p className="text-base sm:text-lg text-saathi-muted font-medium mt-0.5">
+            माइक दबाएं और बोलें
           </p>
         </div>
 
-        {/* Center: Giant microphone button */}
-        <div className="my-auto flex flex-col items-center">
+        {/* Center: Giant Microphone Button & Response */}
+        <div className="my-auto w-full flex flex-col items-center">
           <MicButton state={state} onToggle={toggleListening} size="giant" />
 
           {/* Response card when active */}
           {(response || currentTranscript || state !== 'idle') && (
-            <div className="w-full max-w-md px-2">
+            <div className="w-full max-w-sm px-1">
               <ResponseCard
                 text={response}
                 transcript={currentTranscript}
                 isError={isError}
+                noKey={noKeyNotice}
               />
             </div>
           )}
         </div>
 
-        {/* Bottom: 3 Big Icon Buttons under the mic (Medicine, Family, Help) */}
-        <div className="w-full space-y-4 pt-4">
-          <BigButton
-            fullWidth
-            icon="💊"
-            variant="primary"
+        {/* Bottom: 3 Big Icon Buttons under the mic */}
+        <div className="w-full max-w-sm space-y-3 pt-3">
+          <button
             onClick={() => router.push('/reminders')}
-            className="min-h-[68px] text-[24px]"
+            className="w-full p-4 rounded-3xl bg-saathi-successSoft border border-saathi-success/20 shadow-gentle-card flex items-center justify-between active:scale-[0.98] transition-all min-h-[60px]"
           >
-            Medicine
-          </BigButton>
-          <BigButton
-            fullWidth
-            icon="👥"
-            variant="secondary"
+            <div className="flex items-center gap-3.5">
+              <span className="w-12 h-12 rounded-2xl bg-white shadow-sm flex items-center justify-center text-2xl flex-shrink-0">
+                💊
+              </span>
+              <div className="text-left">
+                <span className="text-xl font-bold text-saathi-text block leading-tight">
+                  दवाई (Medicine)
+                </span>
+                <span className="text-sm text-saathi-muted font-medium">
+                  Reminders & Log
+                </span>
+              </div>
+            </div>
+            <span className="text-saathi-success text-2xl font-bold">→</span>
+          </button>
+
+          <button
             onClick={() => router.push('/family')}
-            className="min-h-[68px] text-[24px]"
+            className="w-full p-4 rounded-3xl bg-saathi-secondarySoft border border-saathi-secondary/20 shadow-gentle-card flex items-center justify-between active:scale-[0.98] transition-all min-h-[60px]"
           >
-            Family
-          </BigButton>
-          <BigButton
-            fullWidth
-            icon="🆘"
-            variant="danger"
+            <div className="flex items-center gap-3.5">
+              <span className="w-12 h-12 rounded-2xl bg-white shadow-sm flex items-center justify-center text-2xl flex-shrink-0">
+                👥
+              </span>
+              <div className="text-left">
+                <span className="text-xl font-bold text-saathi-text block leading-tight">
+                  परिवार (Family)
+                </span>
+                <span className="text-sm text-saathi-muted font-medium">
+                  Messages & Updates
+                </span>
+              </div>
+            </div>
+            <span className="text-saathi-secondary text-2xl font-bold">→</span>
+          </button>
+
+          <button
             onClick={() => router.push('/emergency')}
-            className="min-h-[68px] text-[24px]"
+            className="w-full p-4 rounded-3xl bg-saathi-dangerSoft border border-saathi-danger/20 shadow-gentle-card flex items-center justify-between active:scale-[0.98] transition-all min-h-[60px]"
           >
-            Help
-          </BigButton>
+            <div className="flex items-center gap-3.5">
+              <span className="w-12 h-12 rounded-2xl bg-white shadow-sm flex items-center justify-center text-2xl flex-shrink-0">
+                🆘
+              </span>
+              <div className="text-left">
+                <span className="text-xl font-bold text-saathi-danger block leading-tight">
+                  मदद (Help)
+                </span>
+                <span className="text-sm text-saathi-muted font-medium">
+                  Emergency Alert
+                </span>
+              </div>
+            </div>
+            <span className="text-saathi-danger text-2xl font-bold">→</span>
+          </button>
         </div>
       </div>
     </AppShell>

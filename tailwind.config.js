@@ -9,54 +9,53 @@ module.exports = {
     extend: {
       colors: {
         saathi: {
-          bg: '#FFF8F0',
-          warm: '#F5E6D3',
-          primary: '#E8734A',
-          primaryLight: '#F4A07A',
-          secondary: '#5B8DB8',
-          secondaryLight: '#89B4D4',
-          success: '#5B9E5B',
-          danger: '#D94040',
-          text: '#2D2D2D',
-          muted: '#6B6B6B',
+          bg: '#FFFDF9',          // Warm milk / soft cream background
+          surface: '#FFFFFF',
+          warm: '#FDF3E7',        // Soft pastel amber
+          warmDark: '#F7E3C8',
+          primary: '#F07A48',     // Warm terracotta / sunset orange (high contrast)
+          primaryLight: '#FFA47D',
+          primarySoft: '#FFF0E8', // Pastel peach card bg
+          secondary: '#4D8AB5',   // Gentle soft ocean blue
+          secondaryLight: '#7EAFCE',
+          secondarySoft: '#EBF4FA',// Pastel sky card bg
+          success: '#3A9659',     // Calm sage green
+          successSoft: '#EDF7F0', // Pastel mint card bg
+          danger: '#D94242',      // Warm coral red
+          dangerSoft: '#FDF0F0',  // Pastel rose card bg
+          text: '#26201B',        // Deep warm graphite (accessible contrast)
+          muted: '#6E645A',       // Warm accessible gray
           card: '#FFFFFF',
-          border: '#E8D5C4',
+          border: '#EFE3D5',      // Very gentle border
         },
       },
       fontFamily: {
+        sans: ['Inter', 'Noto Sans Devanagari', 'sans-serif'],
         hindi: ['Noto Sans Devanagari', 'sans-serif'],
       },
-      fontSize: {
-        xs: ['22px', { lineHeight: '1.5' }],
-        sm: ['22px', { lineHeight: '1.5' }],
-        base: ['22px', { lineHeight: '1.5' }],
-        lg: ['24px', { lineHeight: '1.5' }],
-        xl: ['26px', { lineHeight: '1.4' }],
-        '2xl': ['28px', { lineHeight: '1.3' }],
-        '3xl': ['32px', { lineHeight: '1.3' }],
-        '4xl': ['38px', { lineHeight: '1.2' }],
-        '5xl': ['44px', { lineHeight: '1.1' }],
-        'xl-safe': ['26px', { lineHeight: '1.4' }],
-        '2xl-safe': ['28px', { lineHeight: '1.3' }],
-        '3xl-safe': ['32px', { lineHeight: '1.3' }],
-        '4xl-safe': ['38px', { lineHeight: '1.2' }],
+      boxShadow: {
+        gentle: '0 4px 18px -2px rgba(240, 122, 72, 0.08), 0 2px 6px -1px rgba(0, 0, 0, 0.02)',
+        'gentle-lg': '0 10px 25px -3px rgba(240, 122, 72, 0.12), 0 4px 10px -2px rgba(0, 0, 0, 0.03)',
+        'gentle-card': '0 2px 12px rgba(90, 60, 40, 0.05)',
+      },
+      borderRadius: {
+        '2xl': '16px',
+        '3xl': '24px',
+        '4xl': '32px',
       },
       minHeight: {
-        'touch': '64px',
+        'touch': '48px',
+        'touch-lg': '56px',
+        'touch-xl': '64px',
       },
       animation: {
-        'pulse-ring': 'pulse-ring 1.5s ease-in-out infinite',
-        'wave': 'wave 1.2s ease-in-out infinite',
-        'bounce-slow': 'bounce 2s infinite',
+        'pulse-ring': 'pulse-ring 2s ease-in-out infinite',
+        'bounce-slow': 'bounce 2.5s infinite',
       },
       keyframes: {
         'pulse-ring': {
           '0%, 100%': { transform: 'scale(1)', opacity: '1' },
-          '50%': { transform: 'scale(1.15)', opacity: '0.7' },
-        },
-        'wave': {
-          '0%, 100%': { transform: 'scaleY(0.5)' },
-          '50%': { transform: 'scaleY(1.5)' },
+          '50%': { transform: 'scale(1.08)', opacity: '0.85' },
         },
       },
     },

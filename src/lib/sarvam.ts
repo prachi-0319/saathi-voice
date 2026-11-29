@@ -3,9 +3,16 @@
 
 const SARVAM_BASE = 'https://api.sarvam.ai';
 
+export function isSarvamConfigured(): boolean {
+  const key = process.env.SARVAM_API_KEY;
+  return Boolean(key && key.trim() !== '' && key !== 'your_sarvam_api_key_here');
+}
+
 export async function sarvamSTT(audioBuffer: Buffer, languageCode: string = 'unknown'): Promise<string> {
-  const apiKey = process.env.SARVAM_API_KEY;
-  if (!apiKey) throw new Error('SARVAM_API_KEY not set');
+  if (!isSarvamConfigured()) {
+    throw new Error('SARVAM_API_KEY_NOT_SET');
+  }
+  const apiKey = process.env.SARVAM_API_KEY as string;
 
   const formData = new FormData();
   const blob = new Blob([new Uint8Array(audioBuffer)], { type: 'audio/wav' });
@@ -33,8 +40,10 @@ export async function sarvamSTT(audioBuffer: Buffer, languageCode: string = 'unk
 }
 
 export async function sarvamTTS(text: string, languageCode: string = 'hi-IN'): Promise<Buffer> {
-  const apiKey = process.env.SARVAM_API_KEY;
-  if (!apiKey) throw new Error('SARVAM_API_KEY not set');
+  if (!isSarvamConfigured()) {
+    throw new Error('SARVAM_API_KEY_NOT_SET');
+  }
+  const apiKey = process.env.SARVAM_API_KEY as string;
 
   // Map language to valid Bulbul v3 / v4-flash speaker
   const speakerMap: Record<string, string> = {

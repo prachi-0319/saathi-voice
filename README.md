@@ -1,168 +1,145 @@
 # Saathi - Your voice companion
 
-## 🌟 Overview
-Saathi is a voice-first web app that helps elderly people in India navigate daily life through conversation — no typing required. Built with React/Next.js, SQLite, and Sarvam AI for Indian-language speech. Tagline: **Your voice companion**.
+Saathi is a voice-first web app that helps elderly people in India navigate daily life through conversation — no typing required. Designed mobile-first for 375px screens with a soft warm pastel aesthetic, high contrast, large readable text (18px+), and large tap targets (min 48px).
 
-## 🚀 Quick Start
+---
 
-### Prerequisites
-- Node.js 18+
-- npm 9+
+## 🚀 Quick Start with Docker (Recommended)
 
-### Installation
+Run the entire application with one command — **no API keys required**!
+
 ```bash
-cd saathi
-npm install
-cp .env.example .env.local
-# Edit .env.local with your API keys
-npm run db:migrate
-npm run db:seed
-npm run dev
+# 1. Clone the repository
+git clone https://github.com/prachi-0319/saathi-voice.git
+cd saathi-voice
+
+# 2. Build and start with Docker Compose (no .env file needed)
+docker compose up --build
 ```
 
 Open [http://localhost:3000](http://localhost:3000) in Chrome on Android or desktop.
 
-### Demo Login (pre-seeded)
-- **Family Creator**: `demo@saathi.app` / `demo1234`
-- **Individual**: `ramu@saathi.app` / `demo1234`
-- Tap a profile photo on the "Who is talking?" screen to start immediately.
+> **Data Persistence**: SQLite data is automatically initialized with demo profiles and persisted across restarts inside the Docker volume `saathi_data` (`/app/data/saathi.db`).
 
 ---
 
-## 🔑 Environment Variables
+## ⚡ What Works With NO API Keys
 
-Create `.env.local` in the project root:
+Saathi is built to be completely usable and demo-ready with **zero configuration or external keys**:
 
+| Feature | Without API Keys (Default) | With Optional Keys (`.env`) |
+|---|---|---|
+| **Voice Speech-to-Text (STT)** | ✅ Built-in browser `webkitSpeechRecognition` (Chrome on Android/desktop) | Sarvam AI `saaras:v3` |
+| **Voice Text-to-Speech (TTS)** | ✅ Built-in browser `speechSynthesis` in Hindi & Indian English | Sarvam AI Bulbul (`bulbul:v4-flash` / `bulbul:v3`) |
+| **Medicine Reminders** | ✅ Add by voice or tap, view daily card schedule, mark "I took it" | Same |
+| **Family Feed & Messaging** | ✅ Send voice notes, view family timeline, status check | Same |
+| **Family Invites** | ✅ Generate 6-letter invite codes, 1-click copy, WhatsApp share | Same |
+| **Emergency SOS Alert** | ✅ One-tap emergency broadcast to family feed with timestamps | Same |
+| **"Ask Anything" Voice Q&A** | ✅ Shows friendly guidance explaining AI key is not set; never crashes | Google Gemini LLM answers |
+| **Demo Login** | ✅ Instant 1-click login with pre-seeded Sharma family | Same |
+
+---
+
+## 🔑 Optional Environment Variables
+
+If you want to enable cloud-based speech or generative AI answers, copy `.env.example` to `.env.local`:
+
+```bash
+cp .env.example .env.local
+```
+
+Edit `.env.local`:
 ```env
-# Sarvam AI - Speech-to-Text and Text-to-Speech
-# Get your key at https://www.sarvam.ai/
+# Optional: Sarvam AI API Key (https://www.sarvam.ai/)
 SARVAM_API_KEY=your_sarvam_api_key_here
 
-# LLM for "Ask Anything" feature
-# Using Google Gemini (free tier available)
-# Get key at https://aistudio.google.com/app/apikey
+# Optional: Google Gemini API Key (https://aistudio.google.com/app/apikey)
 GEMINI_API_KEY=your_gemini_api_key_here
 
-# JWT Secret for auth (generate with: openssl rand -base64 32)
+# JWT Auth Secret (has safe local dev default)
 JWT_SECRET=change_this_to_a_long_random_string_in_production
 
-# SQLite database path (relative to project root)
+# Database URL
 DATABASE_URL=./saathi.db
 
-# Base URL (for invite links)
+# Base URL for family invite links
 NEXT_PUBLIC_BASE_URL=http://localhost:3000
 ```
+
+> 🔒 **Security Notice**: Never commit `.env` or `.env.local`. Both are ignored by `.gitignore`.
+
+---
+
+## 👨‍👩‍👧‍👦 Demo Accounts (Pre-Seeded)
+
+The app automatically seeds a demo family on first start. You can log in with:
+
+- **Family Creator / Admin**: `demo@saathi.app` (Password: `demo1234`)
+- **Son**: `arjun@saathi.app` (Password: `demo1234`)
+- **Daughter**: `priya@saathi.app` (Password: `demo1234`)
+- **Solo User**: `ramu@saathi.app` (Password: `demo1234`)
+
+On the **"Who is talking?"** screen, tap **Dadu** or **Dadi** to immediately test the voice interface.
+
+---
+
+## 🛠 Running Locally (Without Docker)
+
+```bash
+# 1. Install dependencies
+npm install
+
+# 2. Initialize database (migrates & seeds demo data automatically)
+npm run db:init
+
+# 3. Start development server
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+---
+
+## 🎨 Mobile-First UI & Elder Accessibility
+
+- **Designed for 375px mobile screens first**: Full responsive layout with zero horizontal overflow.
+- **Large readable text**: 18px+ body text, 24px+ headings, high-contrast dark tones on warm cream canvas.
+- **Accessible tap targets**: Minimum 48px to 64px button height, no hidden submenus.
+- **Soft Pastel Palette**:
+  - Warm cream canvas (`#FFFDF9`)
+  - Pastel peach primary (`#FFF0E8`, `#F07A48`)
+  - Pastel sky secondary (`#EBF4FA`, `#4D8AB5`)
+  - Pastel mint success (`#EDF7F0`, `#3A9659`)
+  - Pastel rose alert (`#FDF0F0`, `#D94242`)
+- **Warm rounded shapes**: `rounded-3xl` cards, gentle shadows, no heavy borders.
+- **One clear action per screen**: Voice home with central mic button, simple icon cards.
 
 ---
 
 ## 🏗 Architecture
 
-```
-saathi/
+```text
+saathi-voice/
+├── Dockerfile                  # Production container build with native better-sqlite3
+├── docker-compose.yml          # Single-command setup with SQLite data volume
+├── .env.example                # Documented placeholder env file
 ├── src/
-│   ├── app/                    # Next.js App Router pages
-│   │   ├── (auth)/             # Auth pages (login, signup)
-│   │   ├── (app)/              # Protected app pages
-│   │   │   ├── home/           # "Who is talking?" screen
-│   │   │   ├── talk/           # Main voice interface
-│   │   │   ├── reminders/      # Medicine reminders
-│   │   │   ├── family/         # Family dashboard
-│   │   │   └── emergency/      # Emergency button
-│   │   └── api/                # API routes (backend)
-│   │       ├── auth/           # Login, signup, JWT
-│   │       ├── stt/            # Speech-to-text (Sarvam)
-│   │       ├── tts/            # Text-to-speech (Sarvam)
-│   │       ├── ask/            # LLM question answering
-│   │       ├── reminders/      # CRUD for reminders
-│   │       ├── messages/       # Family messaging
-│   │       └── emergency/      # Emergency alerts
-│   ├── components/             # Reusable UI components
-│   │   ├── voice/              # MicButton, ListeningAnimation, etc.
-│   │   ├── layout/             # AppShell, Header
-│   │   └── ui/                 # BigButton, ProfileCard, etc.
-│   ├── lib/                    # Shared utilities
-│   │   ├── db.ts               # SQLite singleton
-│   │   ├── auth.ts             # JWT helpers
-│   │   ├── sarvam.ts           # Sarvam API client
-│   │   └── intent.ts           # Voice intent parser
-│   └── types/                  # TypeScript types
-├── scripts/
-│   ├── migrate.js              # DB schema migration
-│   └── seed.js                 # Demo data seeder
-├── public/
-│   └── avatars/                # Default profile avatars
-└── .env.example
+│   ├── app/
+│   │   ├── (auth)/             # Login and signup screens
+│   │   ├── (app)/
+│   │   │   ├── home/           # "Who is talking?" profile selection
+│   │   │   ├── talk/           # Central voice interface (giant mic button)
+│   │   │   ├── reminders/      # Medicine reminders list & "I took it" logging
+│   │   │   ├── family/         # Family feed, members, and invite code generator
+│   │   │   └── emergency/      # One-tap SOS emergency alert
+│   │   └── api/                # Next.js API routes (STT, TTS, Ask, Auth, DB)
+│   ├── components/
+│   │   ├── layout/AppShell.tsx # Mobile-first header and bottom navigation
+│   │   ├── ui/                 # BigButton, ProfileCard
+│   │   └── voice/              # MicButton, ResponseCard, useVoice hook
+│   └── lib/                    # SQLite singleton, Sarvam client, Intent parser
+└── scripts/
+    ├── init-db.js              # Auto-migrates & seeds on fresh container start
+    ├── migrate.js              # SQLite schema migration
+    └── seed.js                 # Demo data seeder
 ```
-
-## 🗄 Data Model
-
-```sql
-users       (id, email, phone, password_hash, created_at)
-families    (id, name, creator_user_id, created_at)
-profiles    (id, name, role, language, photo_url, family_id, user_id, created_at)
-invites     (code, family_id, created_by, expires_at, used_at)
-reminders   (id, profile_id, medicine_name, dose_time, days, active, created_at)
-reminder_logs (id, reminder_id, scheduled_at, taken_at, skipped)
-messages    (id, from_profile_id, to_family_id, content, type, created_at)
-emergency_alerts (id, profile_id, family_id, created_at)
-```
-
-## 🎙 Voice Flow
-
-1. User taps the **big orange mic button**
-2. Audio is recorded in the browser (MediaRecorder API)
-3. Audio blob → `POST /api/stt` → Sarvam `saaras:v3` → transcript
-4. Transcript → intent parser → action
-5. Action result text → `POST /api/tts` → Sarvam Bulbul → audio
-6. Audio plays back; response also shown as large text
-7. Fallback: if Sarvam STT fails, browser's `webkitSpeechRecognition` is used
-
-## 🌐 Supported Languages
-- **Hindi** (`hi-IN`) — default for elders
-- **English** (`en-IN`) — Indian English
-- **Hinglish** — auto-detected, mixed responses
-
-## 🏥 Features (V1)
-- ✅ Medicine reminders (voice-set, in-app notification at time)
-- ✅ Ask anything (Gemini LLM, ≤3 sentences, plain language)
-- ✅ Call/message family (voice note to family feed)
-- ✅ Family dashboard (read-only: reminders, messages, medicine log)
-- ✅ Emergency button (notifies all family members)
-- ✅ Demo seed data (Sharma family with 4 members)
-
-## 🔒 Security Notes
-- API key is **never** sent to the browser — all Sarvam calls go through `/api/stt` and `/api/tts`
-- Passwords are bcrypt-hashed
-- JWT tokens stored in httpOnly cookies
-- Invite codes expire in 72 hours
-
-## 📱 UX Rules
-- Minimum font size: 22px (scaleable, high contrast)
-- Minimum button height: 64px
-- No hidden menus — single clean action per screen
-- Warm pastel palette: soft orange (`#E8734A`), cream (`#FFF8F0`)
-- Every response is spoken aloud via TTS in Devanagari script for Hindi
-- Loading states have spoken feedback
-- Fallback to browser SpeechRecognition and SpeechSynthesis with visible console warnings
-
-## 🛠 Development
-
-```bash
-# Run migrations fresh
-rm -f saathi.db && npm run db:migrate && npm run db:seed
-
-# Check DB contents
-sqlite3 saathi.db ".tables"
-sqlite3 saathi.db "SELECT * FROM profiles;"
-```
-
-## 📦 Key Dependencies
-| Package | Purpose |
-|---------|---------|
-| `next` 14 | Full-stack React framework |
-| `better-sqlite3` | Embedded SQLite (synchronous, fast) |
-| `bcryptjs` | Password hashing |
-| `jsonwebtoken` | Auth tokens |
-| `node-cron` | Reminder scheduler |
-| `openai` | Gemini API (OpenAI-compatible) |
-| `uuid` | Invite code generation |

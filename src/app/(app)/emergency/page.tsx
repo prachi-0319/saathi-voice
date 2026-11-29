@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppShell } from '@/components/layout/AppShell';
 import { useVoice } from '@/components/voice/useVoice';
+import { BigButton } from '@/components/ui/BigButton';
 
 export default function EmergencyPage() {
   const router = useRouter();
@@ -18,14 +19,16 @@ export default function EmergencyPage() {
     if (!stored) { router.push('/home'); return; }
     const p = JSON.parse(stored);
     setProfile(p);
-    // Auto-speak warning in Devanagari
-    setTimeout(() => {
+
+    const timer = setTimeout(() => {
       const msg = p?.language === 'hi-IN'
-        ? 'इमरजेंसी सहायता। बटन दबाने पर आपके परिवार को तुरंत अलर्ट भेजा जाएगा।'
-        : 'Emergency help. Tap the button to alert your entire family immediately.';
+        ? 'इमरजेंसी सहायता। बड़ा लाल बटन दबाने पर परिवार को तुरंत सूचना जाएगी।'
+        : 'Emergency help. Tap the red button to alert your entire family.';
       speak(msg);
-    }, 300);
-  }, []);
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [router]);
 
   async function sendEmergency() {
     if (!profile?.family_id) {
@@ -36,83 +39,98 @@ export default function EmergencyPage() {
       return;
     }
     setSending(true);
-    await fetch('/api/emergency', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ profileId: profile.id, familyId: profile.family_id }),
-    });
-    setSending(false);
-    setSent(true);
-    const alertReply = profile?.language === 'hi-IN'
-      ? 'इमरजेंसी अलर्ट भेज दिया गया है! आपका परिवार तुरंत सूचना पा चुका है। हिम्मत रखिए जी।'
-      : 'Emergency alert sent! Your family has been notified and is on their way.';
-    speak(alertReply);
+    try {
+      await fetch('/api/emergency', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profileId: profile.id, familyId: profile.family_id }),
+      });
+      setSent(true);
+      const alertReply = profile?.language === 'hi-IN'
+        ? 'इमरजेंसी अलर्ट भेज दिया गया है! आपका परिवार तुरंत सूचना पा चुका है। हिम्मत रखिए जी।'
+        : 'Emergency alert sent! Your family has been notified.';
+      speak(alertReply);
+    } catch {
+      speak('Alert could not be sent. Please call your family directly.');
+    } finally {
+      setSending(false);
+    }
   }
 
   if (!profile) return null;
 
   return (
-    <AppShell profileName={profile.name} onBack={() => router.push('/talk')} title="🆘 Emergency">
-      <div className="flex flex-col items-center justify-center min-h-[70vh] text-center px-4">
+    <AppShell profileName={profile.name} onBack={() => router.push('/talk')} title="🆘 Emergency Help">
+      <div className="flex flex-col items-center justify-between min-h-[calc(100vh-160px)] text-center px-2 py-4">
         {sent ? (
-          <div className="space-y-6">
-            <div className="text-8xl animate-bounce-slow">📱</div>
-            <h2 className="text-4xl font-bold text-green-700">Alert भेज दिया!</h2>
-            <p className="text-2xl text-saathi-text leading-relaxed">
-              आपके परिवार को alert मिल गया है।<br />
-              वो जल्दी आएंगे। 🙏
+          <div className="w-full max-w-sm mx-auto my-auto card-mint p-6 sm:p-8 space-y-4 animate-in fade-in zoom-in duration-200">
+            <div className="w-20 h-20 rounded-full bg-white text-4xl flex items-center justify-center mx-auto shadow-sm">
+              📱
+            </div>
+            <h2 className="text-3xl font-extrabold text-saathi-success leading-tight">
+              Alert भेज दिया!
+            </h2>
+            <p className="text-xl font-bold text-saathi-text leading-relaxed">
+              आपके परिवार को सूचना मिल गई है।<br />
+              वे आपसे तुरंत संपर्क कर रहे हैं। 🙏
             </p>
-            <p className="text-xl text-saathi-muted">
-              Your family has been notified.
+            <p className="text-sm text-saathi-muted font-medium">
+              Alert timestamp logged to family feed.
             </p>
-            <button
-              onClick={() => router.push('/talk')}
-              className="btn-outline mt-4"
-            >
-              ← वापस जाएं
-            </button>
+            <div className="pt-2">
+              <BigButton onClick={() => router.push('/talk')} fullWidth>
+                ← वापस जाएं (Go Home)
+              </BigButton>
+            </div>
           </div>
         ) : (
-          <div className="space-y-8">
-            <div>
-              <div className="text-7xl mb-4">🆘</div>
-              <h1 className="text-4xl font-bold text-saathi-danger">Emergency Help</h1>
-              <p className="text-2xl text-saathi-muted mt-3">
-                इस button को दबाने पर<br />
-                आपके सभी परिवारजनों को<br />
-                तुरंत alert जाएगा
+          <div className="w-full max-w-sm mx-auto flex flex-col items-center justify-between min-h-[75vh]">
+            {/* Top advice */}
+            <div className="pt-2">
+              <div className="w-16 h-16 rounded-full bg-saathi-dangerSoft text-3xl flex items-center justify-center mx-auto mb-2 text-saathi-danger shadow-sm">
+                🆘
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-saathi-danger">
+                इमरजेंसी मदद
+              </h1>
+              <p className="text-base sm:text-lg text-saathi-text font-bold mt-1 leading-snug">
+                बटन दबाते ही परिवार के सभी सदस्यों को तुरंत सूचना जाएगी
               </p>
             </div>
 
-            {/* Big red emergency button */}
-            <button
-              onClick={sendEmergency}
-              disabled={sending}
-              className={`
-                w-48 h-48 rounded-full text-white text-6xl font-bold shadow-2xl
-                flex flex-col items-center justify-center gap-2
-                transition-all active:scale-95
-                ${sending
-                  ? 'bg-red-300 cursor-wait'
-                  : 'bg-saathi-danger hover:bg-red-700 animate-pulse-ring'
-                }
-              `}
-              aria-label="Send emergency alert to family"
-            >
-              <span>🆘</span>
-              <span className="text-2xl">{sending ? '...' : 'HELP'}</span>
-            </button>
+            {/* Big circular red emergency button */}
+            <div className="my-auto relative flex items-center justify-center">
+              <span className="absolute w-44 h-44 sm:w-52 sm:h-52 rounded-full bg-red-400/20 animate-ping" />
+              <button
+                onClick={sendEmergency}
+                disabled={sending}
+                className={`
+                  w-36 h-36 sm:w-44 sm:h-44 rounded-full text-white font-extrabold shadow-[0_12px_36px_rgba(217,66,66,0.4)]
+                  flex flex-col items-center justify-center gap-1
+                  transition-all active:scale-95 cursor-pointer relative z-10
+                  ${sending
+                    ? 'bg-red-400 cursor-wait'
+                    : 'bg-gradient-to-tr from-[#D94242] to-[#F26464] hover:shadow-[0_16px_40px_rgba(217,66,66,0.5)]'
+                  }
+                `}
+                aria-label="Send emergency alert to family"
+              >
+                <span className="text-4xl sm:text-5xl leading-none">🆘</span>
+                <span className="text-lg sm:text-xl font-black tracking-wider uppercase">
+                  {sending ? 'भेज रहे हैं...' : 'SOS HELP'}
+                </span>
+              </button>
+            </div>
 
-            <p className="text-xl text-saathi-muted">
-              {sending ? '⏳ Bhej rahe hain...' : 'Button dabayein'}
-            </p>
-
-            <button
-              onClick={() => router.push('/talk')}
-              className="btn-outline"
-            >
-              ← वापस जाएं / Go Back
-            </button>
+            {/* Bottom cancel / return button */}
+            <div className="w-full pb-2">
+              <button
+                onClick={() => router.push('/talk')}
+                className="w-full py-3.5 px-4 rounded-2xl bg-white border border-saathi-border text-saathi-muted text-base font-bold shadow-sm active:scale-[0.98] transition-all"
+              >
+                ← गलती से खुल गया? वापस जाएं (Cancel)
+              </button>
+            </div>
           </div>
         )}
       </div>

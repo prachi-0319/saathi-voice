@@ -25,12 +25,12 @@ export async function POST(req: NextRequest) {
     }
 
     const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
-      // Fallback: provide a canned response in Devanagari
+    if (!apiKey || apiKey.trim() === '' || apiKey === 'your_gemini_api_key_here') {
+      // Friendly message explaining key is not set, without crashing
       const fallback = language === 'hi-IN'
-        ? 'माफ़ कीजिए, अभी जवाब देने में कुछ समस्या आ रही है। कृपया थोड़ी देर बाद फिर से पूछिए जी।'
-        : 'Sorry, I am unable to answer right now. Please try again in a moment.';
-      return NextResponse.json({ answer: fallback });
+        ? 'AI प्रश्न-उत्तर कुंजी (GEMINI_API_KEY) सेट नहीं है। आप बिना कुंजी के दवाई रिमाइंडर और परिवार संदेश सभी फीचर्स चला सकते हैं!'
+        : 'AI answering key (GEMINI_API_KEY) is not set. Medicine reminders and family messages work fully without keys!';
+      return NextResponse.json({ answer: fallback, noKey: true });
     }
 
     // Use Gemini via OpenAI-compatible endpoint
