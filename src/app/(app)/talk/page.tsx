@@ -48,6 +48,7 @@ export default function TalkPage() {
 
   const activeLang = profile?.language || language || 'hi-IN';
   const isEnglish = activeLang.startsWith('en');
+  const isHinglish = activeLang === 'hi-Latn';
 
   const { state, speak, toggleListening } = useVoice({
     language: activeLang,
@@ -60,7 +61,11 @@ export default function TalkPage() {
     setIsError(false);
 
     // Speak "one moment" immediately in appropriate language
-    const thinking = isEnglish ? 'One moment...' : 'एक पल, सोच रहा हूँ...';
+    const thinking = isEnglish
+      ? 'One moment...'
+      : isHinglish
+      ? 'Ek pal, soch raha hoon...'
+      : 'एक पल, सोच रहा हूँ...';
     speak(thinking);
 
     const intent = parseIntent(text);
@@ -83,7 +88,7 @@ export default function TalkPage() {
         break;
       case 'ask':
       default:
-        await handleAsk(text, profile.language);
+        await handleAsk(text, activeLang);
         break;
     }
   }
@@ -99,11 +104,11 @@ export default function TalkPage() {
       if (data.noKey) {
         setNoKeyNotice(true);
       }
-      const answer = data.answer || (language === 'hi-IN' ? 'माफ़ कीजिए, मैं समझ नहीं पाया।' : 'Sorry, I could not understand.');
+      const answer = data.answer || (isEnglish ? 'Sorry, I could not understand.' : isHinglish ? 'Maaf kijiye, main samajh nahi paya.' : 'माफ़ कीजिए, मैं समझ नहीं पाया।');
       setResponse(answer);
       await speak(answer);
     } catch {
-      const err = language === 'hi-IN' ? 'माफ़ कीजिए, कुछ समस्या आ गई है।' : 'Sorry, something went wrong.';
+      const err = isEnglish ? 'Sorry, something went wrong.' : isHinglish ? 'Maaf kijiye, kuch problem aa gayi.' : 'माफ़ कीजिए, कुछ समस्या आ गई है।';
       setResponse(err);
       setIsError(true);
       await speak(err);
@@ -117,19 +122,25 @@ export default function TalkPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           profileId: profile.id,
-          medicineName: intent.medicineName || 'दवाई',
+          medicineName: intent.medicineName || (isEnglish ? 'Medicine' : 'दवाई'),
           doseTime: intent.time || '08:00',
         }),
       });
       if (res.ok) {
-        const reply = profile.language === 'hi-IN'
-          ? `ठीक है जी! ${intent.medicineName || 'दवाई'} की रिमाइंडर ${intent.time} बजे के लिए लगा दी है। मैं आपको याद दिलाऊँगा।`
-          : `Done! I've set a reminder for ${intent.medicineName || 'medicine'} at ${intent.time}.`;
+        const reply = isEnglish
+          ? `Done! I've set a reminder for ${intent.medicineName || 'medicine'} at ${intent.time}.`
+          : isHinglish
+          ? `Theek hai ji! ${intent.medicineName || 'dawai'} ki reminder ${intent.time} baje ke liye laga di hai.`
+          : `ठीक है जी! ${intent.medicineName || 'दवाई'} की रिमाइंडर ${intent.time} बजे के लिए लगा दी है। मैं आपको याद दिलाऊँगा।`;
         setResponse(reply);
         await speak(reply);
       }
     } catch {
-      const err = profile.language === 'hi-IN' ? 'रिमाइंडर सेट नहीं हो पाया। दोबारा बोलिए जी।' : 'Could not set reminder. Please try again.';
+      const err = isEnglish
+        ? 'Could not set reminder. Please try again.'
+        : isHinglish
+        ? 'Reminder set nahi ho paya. Dobara boliye ji.'
+        : 'रिमाइंडर सेट नहीं हो पाया। दोबारा बोलिए जी।';
       setResponse(err);
       await speak(err);
     }
@@ -141,17 +152,29 @@ export default function TalkPage() {
       const data = await res.json();
       const reminders = data.reminders || [];
       if (reminders.length === 0) {
-        const reply = profile.language === 'hi-IN' ? 'आज के लिए कोई रिमाइंडर नहीं है जी।' : 'You have no reminders for today.';
+        const reply = isEnglish
+          ? 'You have no reminders for today.'
+          : isHinglish
+          ? 'Aaj ke liye koi reminder nahi hai ji.'
+          : 'आज के लिए कोई रिमाइंडर नहीं है जी।';
         setResponse(reply);
         await speak(reply);
       } else {
-        const list = reminders.map((r: any) => `${r.medicine_name} ${r.dose_time} बजे`).join(', ');
-        const reply = profile.language === 'hi-IN' ? `आपकी दवाइयाँ: ${list}।` : `Your medicines: ${list}.`;
+        const list = reminders.map((r: any) => `${r.medicine_name} ${r.dose_time} ${isEnglish ? '' : 'बजे'}`).join(', ');
+        const reply = isEnglish
+          ? `Your medicines: ${list}.`
+          : isHinglish
+          ? `Aapki dawaiyan: ${list}.`
+          : `आपकी दवाइयाँ: ${list}।`;
         setResponse(reply);
         await speak(reply);
       }
     } catch {
-      const err = profile.language === 'hi-IN' ? 'रिमाइंडर नहीं देख पाया। दोबारा बोलिए जी।' : 'Could not fetch reminders.';
+      const err = isEnglish
+        ? 'Could not fetch reminders.'
+        : isHinglish
+        ? 'Reminders nahi dekh paya.'
+        : 'रिमाइंडर नहीं देख पाया। दोबारा बोलिए जी।';
       setResponse(err);
       await speak(err);
     }
@@ -169,11 +192,19 @@ export default function TalkPage() {
           body: JSON.stringify({ action: 'taken' }),
         });
       }
-      const reply = profile.language === 'hi-IN' ? 'बहुत अच्छा जी! दवाई ले ली, यह दर्ज कर लिया है।' : 'Great! Marked your medicine as taken.';
+      const reply = isEnglish
+        ? 'Great! Marked your medicine as taken.'
+        : isHinglish
+        ? 'Bahut achha ji! Dawai le li, note kar liya hai.'
+        : 'बहुत अच्छा जी! दवाई ले ली, यह दर्ज कर लिया है।';
       setResponse(reply);
       await speak(reply);
     } catch {
-      const reply = profile.language === 'hi-IN' ? 'अच्छा जी! दवाई नोट कर ली है।' : 'Medicine noted.';
+      const reply = isEnglish
+        ? 'Medicine noted.'
+        : isHinglish
+        ? 'Dawai note kar li hai.'
+        : 'अच्छा जी! दवाई नोट कर ली है।';
       setResponse(reply);
       await speak(reply);
     }
@@ -181,7 +212,11 @@ export default function TalkPage() {
 
   async function handleMessageFamily(intent: any, profile: Profile) {
     if (!profile.family_id) {
-      const reply = profile.language === 'hi-IN' ? 'आप किसी परिवार से नहीं जुड़े हैं जी।' : 'You are not linked to a family yet.';
+      const reply = isEnglish
+        ? 'You are not linked to a family yet.'
+        : isHinglish
+        ? 'Aap kisi parivaar se nahi jude hain ji.'
+        : 'आप किसी परिवार से नहीं जुड़े हैं जी।';
       setResponse(reply);
       await speak(reply);
       return;
@@ -197,11 +232,19 @@ export default function TalkPage() {
           type: 'voice',
         }),
       });
-      const reply = profile.language === 'hi-IN' ? 'संदेश भेज दिया गया है जी! परिवार देख लेगा।' : 'Message sent to family!';
+      const reply = isEnglish
+        ? 'Message sent to family!'
+        : isHinglish
+        ? 'Sandesh parivaar ko bhej diya gaya hai!'
+        : 'संदेश भेज दिया गया है जी! परिवार देख लेगा।';
       setResponse(reply);
       await speak(reply);
     } catch {
-      const reply = profile.language === 'hi-IN' ? 'संदेश नहीं भेज पाया जी।' : 'Could not send message.';
+      const reply = isEnglish
+        ? 'Could not send message.'
+        : isHinglish
+        ? 'Sandesh nahi bhej paya ji.'
+        : 'संदेश नहीं भेज पाया जी।';
       setResponse(reply);
       await speak(reply);
     }
@@ -212,11 +255,13 @@ export default function TalkPage() {
     if (profile) {
       const greeting = isEnglish
         ? `Hello ${profile.name}! I am Saathi. Tap the mic and speak.`
+        : isHinglish
+        ? `Namaste ${profile.name} ji! Main Saathi hoon. Mic dabaiye aur boliye.`
         : `नमस्ते ${profile.name} जी! मैं साथी हूँ। माइक दबाइए और बोलिए।`;
       const tTimer = setTimeout(() => speak(greeting), 600);
       return () => clearTimeout(tTimer);
     }
-  }, [profile?.id, isEnglish]);
+  }, [profile?.id, isEnglish, isHinglish]);
 
   if (!profile) return null;
 

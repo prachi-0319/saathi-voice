@@ -35,7 +35,8 @@ export function AppShell({
 }: AppShellProps) {
   const pathname = usePathname();
   const { fontScale, setFontScale } = useAppearance();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const isEn = language?.startsWith('en');
 
   function cycleScale() {
     const idx = SCALE_ORDER.indexOf(fontScale);
@@ -85,7 +86,7 @@ export function AppShell({
               className="truncate"
               style={{ fontSize: 'var(--t-xs)', color: 'var(--c-muted)', lineHeight: 1.3 }}
             >
-              {profileName} जी
+              {profileName}{isEn ? '' : ' जी'}
             </p>
           )}
         </div>

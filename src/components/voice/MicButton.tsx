@@ -4,6 +4,7 @@
 
 import { Mic, MicOff, Loader2, Volume2 } from 'lucide-react';
 import type { VoiceState } from './useVoice';
+import { useTranslation } from '@/contexts/LanguageContext';
 
 interface MicButtonProps {
   state: VoiceState;
@@ -24,17 +25,19 @@ const STATE_COLORS = {
   speaking:   { from: '#4ADE80', to: '#22C55E', glow: 'rgba(34,197,94,0.4)'   },
 };
 
-const STATE_LABEL = {
-  idle:       'माइक दबाएं',
-  listening:  'सुन रहा हूँ...',
-  processing: 'सोच रहा हूँ...',
-  speaking:   'बोल रहा हूँ...',
-};
 
 export function MicButton({ state, onToggle, size = 'giant', disabled }: MicButtonProps) {
+  const { t } = useTranslation();
   const dim = ORB_SIZE[size];
   const colors = STATE_COLORS[state];
   const isActive = state !== 'idle';
+
+  const stateLabels = {
+    idle:       t('mic_idle'),
+    listening:  t('mic_listening'),
+    processing: t('mic_thinking'),
+    speaking:   t('mic_speaking'),
+  };
 
   return (
     <div className="orb-wrap" style={{ width: dim.ring, height: dim.ring }}>
@@ -107,7 +110,7 @@ export function MicButton({ state, onToggle, size = 'giant', disabled }: MicButt
           className="absolute -bottom-8 left-0 right-0 text-center font-semibold"
           style={{ fontSize: 'var(--t-sm)', color: 'var(--c-muted)', lineHeight: 1.3 }}
         >
-          {STATE_LABEL[state]}
+          {stateLabels[state]}
         </p>
       )}
     </div>

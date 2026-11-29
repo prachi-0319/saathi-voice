@@ -89,6 +89,8 @@ export default function FeedPage() {
     await postMessage(spokenText.trim(), 'voice');
     const reply = profile.language?.startsWith('en')
       ? 'Voice message sent to family!'
+      : profile.language === 'hi-Latn'
+      ? 'Voice message parivaar ko bhej diya gaya hai!'
       : 'आवाज़ संदेश परिवार को भेज दिया गया है!';
     speak(reply);
   }
@@ -141,7 +143,7 @@ export default function FeedPage() {
                 {t('speak_to_family')}
               </p>
               <p className="text-[11px] text-[#92400E]/70">
-                बोलकर संदेश भेजें
+                {t('speak_to_family_sub')}
               </p>
             </div>
           </div>
@@ -178,7 +180,7 @@ export default function FeedPage() {
 
           {loading ? (
             <div className="s-card text-center py-8">
-              <p className="text-xs font-bold text-[#6B6880]">एक पल... Loading</p>
+              <p className="text-xs font-bold text-[#6B6880]">{t('loading')}</p>
             </div>
           ) : messages.length === 0 ? (
             <div className="s-card text-center py-10">
@@ -199,7 +201,7 @@ export default function FeedPage() {
                     key={msg.id}
                     className={`p-4 rounded-[22px] transition-all ${
                       isEmergency
-                        ? 'bg-[#FFF1F2] border border-red-200 shadow-sm'
+                        ? 'bg-[#FEF2F2] shadow-[0_4px_16px_rgba(239,68,68,0.12)]'
                         : 's-card'
                     }`}
                   >
@@ -236,7 +238,7 @@ export default function FeedPage() {
                         {isVoice && (
                           <div className="mt-1.5 flex items-center gap-1 text-[11px] text-[#6B6880] font-medium">
                             <Mic size={12} className="text-[#7C3AED]" />
-                            <span>वॉइस नोट (Voice message)</span>
+                            <span>{t('voice_note_badge')}</span>
                           </div>
                         )}
                       </div>

@@ -70,7 +70,7 @@ export default function HomePage() {
         <div className="ambient-bg" aria-hidden />
         <div className="relative z-10 text-center">
           <Loader2 size={36} className="text-[#7C3AED] animate-spin mx-auto mb-3" />
-          <p className="text-base font-bold text-[#6B6880]">एक पल... Loading</p>
+          <p className="text-base font-bold text-[#6B6880]">{t('loading')}</p>
         </div>
       </div>
     );
@@ -98,7 +98,7 @@ export default function HomePage() {
             aria-label="FAQ"
           >
             <HelpCircle size={16} />
-            <span>मदद / FAQ</span>
+            <span>{t('faq_btn_label')}</span>
           </Link>
 
           <Link
@@ -107,7 +107,7 @@ export default function HomePage() {
             aria-label="Settings"
           >
             <Settings size={16} />
-            <span>Settings</span>
+            <span>{t('settings_btn_label')}</span>
           </Link>
         </div>
 
@@ -141,31 +141,35 @@ export default function HomePage() {
           </div>
         ) : (
           <div className="s-card text-center py-8 mb-8">
-            <p className="text-base text-[#6B6880] mb-4">कोई प्रोफ़ाइल नहीं मिली</p>
-            <Link href="/family/add-member" className="btn btn-primary inline-flex">
-              <UserPlus size={18} />
-              <span>प्रोफ़ाइल जोड़ें</span>
-            </Link>
+            <p className="text-base text-[#6B6880] mb-4">{t('no_profiles_found')}</p>
+            {familyName && (
+              <Link href="/family/add-member" className="btn btn-primary inline-flex">
+                <UserPlus size={18} />
+                <span>{t('add_profile')}</span>
+              </Link>
+            )}
           </div>
         )}
       </div>
 
       {/* Bottom Actions */}
       <div className="relative z-10 w-full space-y-2.5 pt-2 text-center pb-4">
-        <Link
-          href="/family/add-member"
-          className="btn btn-ghost w-full flex items-center justify-center gap-2"
-        >
-          <UserPlus size={18} />
-          <span>नया सदस्य जोड़ें (Add Member)</span>
-        </Link>
+        {familyName && (
+          <Link
+            href="/family/add-member"
+            className="btn btn-ghost w-full flex items-center justify-center gap-2"
+          >
+            <UserPlus size={18} />
+            <span>{t('add_new_member')}</span>
+          </Link>
+        )}
 
         <button
           onClick={logout}
           className="inline-flex items-center justify-center gap-1.5 text-[#6B6880] hover:text-[#DC2626] text-xs font-bold py-2 transition-colors"
         >
           <LogOut size={14} />
-          <span>Log Out (बाहर निकलें)</span>
+          <span>{t('logout_btn')}</span>
         </button>
       </div>
     </div>

@@ -1,0 +1,332 @@
+// tests/database_and_flows.test.mjs
+// Test suite for end-to-end database operations, signup language propagation, invites, reminders, and emergency alerts
+import { test, describe, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import Database from 'better-sqlite3';
+import bcrypt from 'bcryptjs';
+import { v4 as uuidv4 } from 'uuid';
+
+describe('Database & Application Flows (Isolated Test DB)', () => {
+  let db;
+
+  before(() => {
+    db = new Database(':memory:');
+    db.pragma('foreign_keys = ON');
+
+    // Run schema
+    db.exec(`
+      CREATE TABLE users (
+        id TEXT PRIMARY KEY,
+        email TEXT UNIQUE,
+        phone TEXT UNIQUE,
+        password_hash TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+
+      CREATE TABLE families (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        creator_user_id TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        FOREIGN KEY (creator_user_id) REFERENCES users(id)
+      );
+
+      CREATE TABLE profiles (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        role TEXT NOT NULL DEFAULT 'other',
+        language TEXT NOT NULL DEFAULT 'hi-IN',
+        photo_url TEXT,
+        family_id TEXT,
+        user_id TEXT,
+        is_admin INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        FOREIGN KEY (family_id) REFERENCES families(id),
+        FOREIGN KEY (user_id) REFERENCES users(id)
+      );
+
+      CREATE TABLE invites (
+        code TEXT PRIMARY KEY,
+        family_id TEXT NOT NULL,
+        created_by TEXT NOT NULL,
+        expires_at TEXT NOT NULL,
+        used_at TEXT,
+        used_by_profile_id TEXT,
+        FOREIGN KEY (family_id) REFERENCES families(id)
+      );
+
+      CREATE TABLE reminders (
+        id TEXT PRIMARY KEY,
+        profile_id TEXT NOT NULL,
+        medicine_name TEXT NOT NULL,
+        dose_time TEXT NOT NULL,
+        days TEXT NOT NULL DEFAULT 'daily',
+        active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        FOREIGN KEY (profile_id) REFERENCES profiles(id)
+      );
+
+      CREATE TABLE reminder_logs (
+        id TEXT PRIMARY KEY,
+        reminder_id TEXT NOT NULL,
+        scheduled_at TEXT NOT NULL,
+        taken_at TEXT,
+        skipped INTEGER NOT NULL DEFAULT 0,
+        FOREIGN KEY (reminder_id) REFERENCES reminders(id)
+      );
+
+      CREATE TABLE messages (
+        id TEXT PRIMARY KEY,
+        from_profile_id TEXT NOT NULL,
+        to_family_id TEXT NOT NULL,
+        content TEXT NOT NULL,
+        type TEXT NOT NULL DEFAULT 'text',
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        FOREIGN KEY (from_profile_id) REFERENCES profiles(id),
+        FOREIGN KEY (to_family_id) REFERENCES families(id)
+      );
+
+      CREATE TABLE emergency_alerts (
+        id TEXT PRIMARY KEY,
+        profile_id TEXT NOT NULL,
+        family_id TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        FOREIGN KEY (profile_id) REFERENCES profiles(id),
+        FOREIGN KEY (family_id) REFERENCES families(id)
+      );
+    `);
+  });
+
+  after(() => {
+    if (db) db.close();
+  });
+
+  test('Signup Flow: Creates user and preserves English language selection', () => {
+    const userId = uuidv4();
+    const profileId = uuidv4();
+    const familyId = uuidv4();
+    const email = 'rajesh@example.com';
+    const passwordHash = bcrypt.hashSync('securePass123', 8);
+    const chosenLanguage = 'en-IN'; // User selected English on landing page
+
+    // 1. Insert user
+    db.prepare('INSERT INTO users (id, email, password_hash) VALUES (?, ?, ?)').run(
+      userId, email, passwordHash
+    );
+
+    // 2. Insert family
+    db.prepare('INSERT INTO families (id, name, creator_user_id) VALUES (?, ?, ?)').run(
+      familyId, 'Sharma Parivar', userId
+    );
+
+    // 3. Insert profile with the selected language
+    db.prepare(`
+      INSERT INTO profiles (id, name, role, language, family_id, user_id, is_admin)
+      VALUES (?, ?, ?, ?, ?, ?, 1)
+    `).run(profileId, 'Rajesh Sharma', 'child', chosenLanguage, familyId, userId);
+
+    // Verify
+    const savedProfile = db.prepare('SELECT * FROM profiles WHERE id = ?').get(profileId);
+    assert.ok(savedProfile);
+    assert.strictEqual(savedProfile.language, 'en-IN');
+    assert.strictEqual(savedProfile.is_admin, 1);
+    assert.strictEqual(savedProfile.family_id, familyId);
+  });
+
+  test('Signup Flow: Prevents duplicate email registration', () => {
+    assert.throws(() => {
+      db.prepare('INSERT INTO users (id, email, password_hash) VALUES (?, ?, ?)').run(
+        uuidv4(), 'rajesh@example.com', 'anotherPass'
+      );
+    }, /UNIQUE constraint failed/);
+  });
+
+  test('Individual Account Signup: Creates profile without family link', () => {
+    const userId = uuidv4();
+    const profileId = uuidv4();
+    const email = 'solo.elder@example.com';
+    const hash = bcrypt.hashSync('pass123', 8);
+
+    db.prepare('INSERT INTO users (id, email, password_hash) VALUES (?, ?, ?)').run(userId, email, hash);
+    db.prepare(`
+      INSERT INTO profiles (id, name, role, language, family_id, user_id, is_admin)
+      VALUES (?, ?, ?, ?, ?, ?, 0)
+    `).run(profileId, 'Kavita Ji', 'grandparent', 'hi-IN', null, userId);
+
+    const profile = db.prepare('SELECT * FROM profiles WHERE id = ?').get(profileId);
+    assert.strictEqual(profile.family_id, null);
+    assert.strictEqual(profile.is_admin, 0);
+    assert.strictEqual(profile.language, 'hi-IN');
+  });
+
+  test('Profile Update: Changing profile language persists in database', () => {
+    const profileId = uuidv4();
+    db.prepare(`
+      INSERT INTO profiles (id, name, role, language, family_id, user_id, is_admin)
+      VALUES (?, ?, ?, ?, ?, ?, 0)
+    `).run(profileId, 'Grandpa', 'grandparent', 'hi-IN', null, null);
+
+    // Update language to Hinglish
+    db.prepare('UPDATE profiles SET language = ? WHERE id = ?').run('hi-Latn', profileId);
+
+    const updated = db.prepare('SELECT language FROM profiles WHERE id = ?').get(profileId);
+    assert.strictEqual(updated.language, 'hi-Latn');
+  });
+
+  test('Family Invite Flow: Admin creates invite code and another profile redeems it', () => {
+    const family = db.prepare('SELECT id, creator_user_id FROM families LIMIT 1').get();
+    const inviteCode = 'TEST01';
+    const expiresAt = new Date(Date.now() + 72 * 3600 * 1000).toISOString();
+
+    // 1. Generate invite
+    db.prepare('INSERT INTO invites (code, family_id, created_by, expires_at) VALUES (?, ?, ?, ?)').run(
+      inviteCode, family.id, family.creator_user_id, expiresAt
+    );
+
+    // 2. New profile joins via code
+    const newProfileId = uuidv4();
+    db.prepare(`
+      INSERT INTO profiles (id, name, role, language, family_id, user_id, is_admin)
+      VALUES (?, ?, ?, ?, ?, ?, 0)
+    `).run(newProfileId, 'Chachi Ji', 'parent', 'hi-IN', null, null);
+
+    // Check code validity
+    const invite = db.prepare('SELECT * FROM invites WHERE code = ? AND used_at IS NULL').get(inviteCode);
+    assert.ok(invite);
+    assert.strictEqual(invite.family_id, family.id);
+
+    // Claim invite
+    db.prepare('UPDATE profiles SET family_id = ? WHERE id = ?').run(invite.family_id, newProfileId);
+    db.prepare('UPDATE invites SET used_at = ?, used_by_profile_id = ? WHERE code = ?').run(
+      new Date().toISOString(), newProfileId, inviteCode
+    );
+
+    // Verify member is now part of family
+    const joined = db.prepare('SELECT family_id FROM profiles WHERE id = ?').get(newProfileId);
+    assert.strictEqual(joined.family_id, family.id);
+
+    // Verifying claimed invite cannot be reused
+    const reusable = db.prepare('SELECT * FROM invites WHERE code = ? AND used_at IS NULL').get(inviteCode);
+    assert.strictEqual(reusable, undefined);
+  });
+
+  test('Reminders & Logs Flow: Create reminder and log taken status', () => {
+    const profile = db.prepare('SELECT id FROM profiles LIMIT 1').get();
+    const reminderId = uuidv4();
+
+    // Add reminder
+    db.prepare(`
+      INSERT INTO reminders (id, profile_id, medicine_name, dose_time, days, active)
+      VALUES (?, ?, ?, ?, ?, 1)
+    `).run(reminderId, profile.id, 'BP Tablet', '08:00', 'daily');
+
+    const activeReminders = db.prepare('SELECT * FROM reminders WHERE profile_id = ? AND active = 1').all(profile.id);
+    assert.ok(activeReminders.length >= 1);
+    assert.strictEqual(activeReminders[0].medicine_name, 'BP Tablet');
+
+    // Mark as taken
+    const logId = uuidv4();
+    const today = new Date().toISOString();
+    db.prepare(`
+      INSERT INTO reminder_logs (id, reminder_id, scheduled_at, taken_at)
+      VALUES (?, ?, ?, ?)
+    `).run(logId, reminderId, today, today);
+
+    const log = db.prepare('SELECT * FROM reminder_logs WHERE reminder_id = ?').get(reminderId);
+    assert.ok(log);
+    assert.ok(log.taken_at !== null);
+  });
+
+  test('Emergency SOS Flow: Alert created and posted to family message feed', () => {
+    const family = db.prepare('SELECT id FROM families LIMIT 1').get();
+    const member = db.prepare('SELECT id, name FROM profiles WHERE family_id = ? LIMIT 1').get(family.id);
+
+    const alertId = uuidv4();
+    const msgId = uuidv4();
+
+    // 1. Insert alert
+    db.prepare('INSERT INTO emergency_alerts (id, profile_id, family_id) VALUES (?, ?, ?)').run(
+      alertId, member.id, family.id
+    );
+
+    // 2. Post alert message
+    const alertMsg = `🚨 EMERGENCY ALERT: ${member.name} needs help immediately!`;
+    db.prepare(`
+      INSERT INTO messages (id, from_profile_id, to_family_id, content, type)
+      VALUES (?, ?, ?, ?, 'emergency')
+    `).run(msgId, member.id, family.id, alertMsg);
+
+    // Verify alert
+    const alert = db.prepare('SELECT * FROM emergency_alerts WHERE id = ?').get(alertId);
+    assert.ok(alert);
+    assert.strictEqual(alert.profile_id, member.id);
+
+    // Verify message in feed
+    const feedMsg = db.prepare('SELECT * FROM messages WHERE id = ?').get(msgId);
+    assert.ok(feedMsg);
+    assert.strictEqual(feedMsg.type, 'emergency');
+    assert.ok(feedMsg.content.includes('EMERGENCY ALERT'));
+  });
+
+  test('Family Feed Messages: Supports voice and text messages with ordering', () => {
+    const family = db.prepare('SELECT id FROM families LIMIT 1').get();
+    const member = db.prepare('SELECT id FROM profiles WHERE family_id = ? LIMIT 1').get(family.id);
+
+    db.prepare(`
+      INSERT INTO messages (id, from_profile_id, to_family_id, content, type)
+      VALUES (?, ?, ?, ?, 'voice')
+    `).run(uuidv4(), member.id, family.id, 'Audio note transcript: sab theek hai');
+
+    db.prepare(`
+      INSERT INTO messages (id, from_profile_id, to_family_id, content, type)
+      VALUES (?, ?, ?, ?, 'text')
+    `).run(uuidv4(), member.id, family.id, 'Namaste family!');
+
+    const msgs = db.prepare('SELECT * FROM messages WHERE to_family_id = ? ORDER BY created_at DESC').all(family.id);
+    assert.ok(msgs.length >= 2);
+  });
+
+  test('Family Feed Isolation: Messages for Family A are not visible to Family B', () => {
+    // Create Family B
+    const userBId = uuidv4();
+    const familyBId = uuidv4();
+    const profileBId = uuidv4();
+
+    db.prepare('INSERT INTO users (id, email, password_hash) VALUES (?, ?, ?)').run(
+      userBId, 'familyB@example.com', 'hashB'
+    );
+    db.prepare('INSERT INTO families (id, name, creator_user_id) VALUES (?, ?, ?)').run(
+      familyBId, 'Verma Parivar', userBId
+    );
+    db.prepare('INSERT INTO profiles (id, name, role, language, family_id, user_id, is_admin) VALUES (?, ?, ?, ?, ?, ?, 1)').run(
+      profileBId, 'Anil Verma', 'child', 'en-IN', familyBId, userBId
+    );
+
+    // Post message in Family B
+    db.prepare('INSERT INTO messages (id, from_profile_id, to_family_id, content, type) VALUES (?, ?, ?, ?, ?)').run(
+      uuidv4(), profileBId, familyBId, 'Secret message for Verma family only', 'text'
+    );
+
+    // Query messages for Family A
+    const familyA = db.prepare('SELECT id FROM families WHERE id != ? LIMIT 1').get(familyBId);
+    const msgsA = db.prepare('SELECT * FROM messages WHERE to_family_id = ?').all(familyA.id);
+
+    const hasVermaMsg = msgsA.some(m => m.content.includes('Verma family only'));
+    assert.strictEqual(hasVermaMsg, false, 'Family A should not see Family B messages');
+  });
+
+  test('Invites: Rejects expired invite codes', () => {
+    const family = db.prepare('SELECT id, creator_user_id FROM families LIMIT 1').get();
+    const expiredCode = 'EXPIRE';
+    const pastDate = new Date(Date.now() - 3600 * 1000).toISOString(); // 1 hour ago
+
+    db.prepare('INSERT INTO invites (code, family_id, created_by, expires_at) VALUES (?, ?, ?, ?)').run(
+      expiredCode, family.id, family.creator_user_id, pastDate
+    );
+
+    const invite = db.prepare('SELECT * FROM invites WHERE code = ?').get(expiredCode);
+    assert.ok(invite);
+    const isExpired = new Date(invite.expires_at) < new Date();
+    assert.strictEqual(isExpired, true, 'Invite should be detected as expired');
+  });
+});

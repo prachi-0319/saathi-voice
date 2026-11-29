@@ -38,6 +38,7 @@ export default function RemindersPage() {
 
   const activeLang = profile?.language || language || 'hi-IN';
   const isEnglish = activeLang.startsWith('en');
+  const isHinglish = activeLang === 'hi-Latn';
 
   const { state, speak, toggleListening } = useVoice({
     language: activeLang,
@@ -72,6 +73,8 @@ export default function RemindersPage() {
     });
     const reply = isEnglish
       ? `Marked ${medicineName} as taken. Great job!`
+      : isHinglish
+      ? `${medicineName} le li. Bahut badhiya!`
       : `${medicineName} ले ली। बहुत खूब जी!`;
     setMessage(reply);
     speak(reply);
@@ -87,13 +90,15 @@ export default function RemindersPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           profileId: profile.id,
-          medicineName: intent.medicineName || (isEnglish ? 'Medicine' : 'दवाई'),
+          medicineName: intent.medicineName || (isEnglish ? 'Medicine' : (isHinglish ? 'Dawai' : 'दवाई')),
           doseTime: intent.time || '08:00',
         }),
       });
       if (res.ok) {
         const reply = isEnglish
           ? `Reminder for ${intent.medicineName || 'medicine'} set for ${intent.time}.`
+          : isHinglish
+          ? `${intent.medicineName || 'dawai'} ki reminder ${intent.time} baje ke liye laga di hai.`
           : `${intent.medicineName || 'दवाई'} की रिमाइंडर ${intent.time} बजे के लिए लगा दी है जी।`;
         setMessage(reply);
         speak(reply);
@@ -155,7 +160,13 @@ export default function RemindersPage() {
                 {t('taken_of', { taken: takenCount, total: totalCount })}
               </h3>
               <p className="text-xs text-[#6B6880] mt-0.5">
-                {takenCount === totalCount ? t('all_taken') : (isEnglish ? 'Remember to take medicines on time' : 'समय पर दवाई लेना न भूलें')}
+                {takenCount === totalCount
+                  ? t('all_taken')
+                  : isEnglish
+                  ? 'Remember to take medicines on time'
+                  : isHinglish
+                  ? 'Samay par dawai lena na bhoolein'
+                  : 'समय पर दवाई लेना न भूलें'}
               </p>
             </div>
 
@@ -222,7 +233,7 @@ export default function RemindersPage() {
         {/* Medicine list: Timeline view with soft tonal cards */}
         {loading ? (
           <div className="s-card text-center py-8">
-            <p className="text-sm font-bold text-[#6B6880]">{isEnglish ? 'Loading...' : 'एक पल... Loading'}</p>
+            <p className="text-sm font-bold text-[#6B6880]">{t('loading')}</p>
           </div>
         ) : reminders.length === 0 ? (
           <div className="s-card text-center py-10">
@@ -368,7 +379,7 @@ function AddReminderForm({
         </div>
         <div className="pt-1">
           <BigButton type="submit" fullWidth disabled={adding} variant="sage">
-            {adding ? (isEn ? 'Saving...' : 'जोड़ रहे हैं...') : t('save_medicine')}
+            {adding ? (isEn ? 'Saving...' : language === 'hi-Latn' ? 'Jod rahe hain...' : 'जोड़ रहे हैं...') : t('save_medicine')}
           </BigButton>
         </div>
       </form>

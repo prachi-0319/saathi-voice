@@ -11,6 +11,7 @@ import { useTranslation } from '@/contexts/LanguageContext';
 import Link from 'next/link';
 import { Users, UserPlus, Link2, Copy, Check, Share2, Sparkles, Languages } from 'lucide-react';
 import { getLanguageMeta } from '@/lib/i18n/languages';
+import { isElderRole, isCaregiverRole } from '@/lib/rbac';
 
 interface FamilyMember {
   id: string;
@@ -105,11 +106,9 @@ export default function FamilyPage() {
 
   if (!profile) return null;
 
-  // Person-specific capabilities (Rule 5)
-  // If parent or grandparent: dependent/elder mode -> keep it serene and simple
-  // If child or admin: caregiver mode -> show add member and granular invite options
-  const isElder = profile.role === 'grandparent' || profile.role === 'parent';
-  const isCaregiver = profile.role === 'child' || profile.is_admin || !isElder;
+  // Person-specific capabilities via RBAC
+  const isElder = isElderRole(profile.role);
+  const isCaregiver = isCaregiverRole(profile.role, profile.is_admin);
 
   const getRoleLabel = (roleStr: string) => {
     switch (roleStr) {
@@ -127,9 +126,9 @@ export default function FamilyPage() {
           <div className="w-14 h-14 rounded-full bg-[#FFF5EC] text-[#EA8A3A] flex items-center justify-center mx-auto mb-3 shadow-sm">
             <Users size={28} />
           </div>
-          <h2 className="font-display font-bold text-2xl text-[#2B2A33] mb-1">परिवार से जुड़ें</h2>
+          <h2 className="font-display font-bold text-2xl text-[#2B2A33] mb-1">{t('join_family_title')}</h2>
           <p className="text-xs text-[#6B6880] mb-6">
-            Enter your 6-digit family invite code
+            {t('enter_invite_code')}
           </p>
           <JoinFamilyForm profileId={profile.id} onJoined={() => router.push('/home')} />
         </div>
@@ -151,7 +150,7 @@ export default function FamilyPage() {
                 {familyName}
               </h2>
               <p className="text-xs text-[#92400E] font-medium">
-                {members.length} {members.length === 1 ? 'सदस्य (Member)' : 'सदस्य (Members)'}
+                {members.length === 1 ? t('member_count_single', { count: members.length }) : t('member_count_multi', { count: members.length })}
               </p>
             </div>
           </div>
@@ -178,11 +177,11 @@ export default function FamilyPage() {
 
           {loading ? (
             <div className="s-card text-center py-6">
-              <p className="text-xs font-bold text-[#6B6880]">एक पल... Loading</p>
+              <p className="text-xs font-bold text-[#6B6880]">{t('loading')}</p>
             </div>
           ) : members.length === 0 ? (
             <div className="s-card text-center py-6">
-              <p className="text-xs text-[#6B6880]">कोई सदस्य नहीं मिला</p>
+              <p className="text-xs text-[#6B6880]">{t('no_members_found')}</p>
             </div>
           ) : (
             <div className="space-y-2.5">
@@ -195,8 +194,8 @@ export default function FamilyPage() {
                     key={member.id}
                     className={`p-3.5 rounded-[22px] transition-all flex items-center justify-between gap-3 ${
                       isCurrentProfile
-                        ? 'bg-[#FFF5EC] border border-[#FDBA74]/30 shadow-sm'
-                        : 's-card'
+                        ? 'bg-[#FFF5EC] shadow-[0_4px_16px_rgba(253,186,116,0.18)]'
+                        : 's-card shadow-[0_2px_12px_rgba(0,0,0,0.03)]'
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
@@ -208,7 +207,7 @@ export default function FamilyPage() {
                           </p>
                           {isCurrentProfile && (
                             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EA8A3A] text-white">
-                              आप (You)
+                              {t('you_tag')}
                             </span>
                           )}
                         </div>
@@ -219,7 +218,7 @@ export default function FamilyPage() {
                     </div>
 
                     {/* Language Badge */}
-                    <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/80 border border-gray-100 text-[#6B6880] text-xs font-semibold flex-shrink-0 shadow-sm">
+                    <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/90 text-[#6B6880] text-xs font-semibold flex-shrink-0 shadow-xs">
                       <Languages size={13} className="text-[#EA8A3A]" />
                       <span>{langMeta.nativeName}</span>
                     </div>
@@ -243,7 +242,7 @@ export default function FamilyPage() {
           </p>
 
           {inviteCode ? (
-            <div className="p-4 rounded-2xl bg-[#FFF5EC] border border-orange-100 space-y-3">
+            <div className="p-4 rounded-2xl bg-[#FFF5EC] shadow-xs space-y-3">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-[10px] text-[#6B6880] font-bold uppercase tracking-wider">{t('invite_code_label')}</p>
@@ -259,7 +258,7 @@ export default function FamilyPage() {
               </div>
 
               {inviteLink && (
-                <div className="pt-2 border-t border-orange-200/50 flex items-center gap-2">
+                <div className="pt-2 border-t border-black/[0.04] flex items-center gap-2">
                   <a
                     href={`https://wa.me/?text=${encodeURIComponent(`Join our family on Saathi! Open this link: ${inviteLink} or use invite code: ${inviteCode}`)}`}
                     target="_blank"
@@ -283,6 +282,7 @@ export default function FamilyPage() {
 }
 
 function JoinFamilyForm({ profileId, onJoined }: { profileId: string; onJoined: () => void }) {
+  const { t } = useTranslation();
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -323,7 +323,7 @@ function JoinFamilyForm({ profileId, onJoined }: { profileId: string; onJoined: 
       />
       {error && <p className="text-xs font-bold text-[#DC2626]">❌ {error}</p>}
       <BigButton type="submit" fullWidth disabled={loading}>
-        {loading ? 'Joining...' : 'Join Family (जुड़ें)'}
+        {loading ? t('joining') : t('join_family_btn')}
       </BigButton>
     </form>
   );

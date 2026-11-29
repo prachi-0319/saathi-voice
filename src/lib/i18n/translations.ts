@@ -19,6 +19,7 @@ export const translations = {
     tap_your_name: 'अपनी फोटो या नाम पर टैप करें',
     namaste: 'नमस्ते!',
     welcome_back: 'वापस आइए!',
+    loading: 'एक पल... Loading',
 
     // Landing / Onboarding page
     landing_hero_sub: 'बोलकर सब कुछ करें — बोलें, टाइप न करें',
@@ -29,6 +30,86 @@ export const translations = {
     landing_already_account: 'पहले से खाता है?',
     landing_login_btn: 'Login करें →',
     landing_try_demo: 'डेमो चलाएं — शर्मा परिवार',
+
+    // Signup Page
+    signup_back: 'वापस जाएं',
+    signup_family_title: 'परिवार खाता बनाएं',
+    signup_individual_title: 'अपना खाता बनाएं',
+    signup_family_sub: 'बुजुर्गों और परिवार के लिए सेटअप करें',
+    signup_individual_sub: 'व्यक्तिगत वॉइस अकाउंट बनाएं',
+    name_label: 'आपका नाम',
+    name_placeholder: 'जैसे: Ramesh Sharma',
+    family_name_label: 'परिवार का नाम',
+    family_name_placeholder: 'जैसे: Sharma Parivar',
+    email_label: 'Email',
+    password_label: 'Password',
+    password_placeholder: 'कम से कम 6 अक्षर',
+    pref_lang_label: 'पसंदीदा भाषा (Language)',
+    role_label: 'परिवार में भूमिका',
+    signing_up: 'खाता बन रहा है...',
+    signup_btn: 'खाता बनाएं',
+    already_have_account: 'पहले से खाता है?',
+    login_link_text: 'Login करें →',
+
+    // Login Page
+    login_title: 'वापस आइए!',
+    login_sub: 'अपने साथी खाते में प्रवेश करें',
+    email_phone_label: 'Email या Phone',
+    email_phone_placeholder: 'demo@saathi.app',
+    logging_in: 'लॉगिन हो रहा है...',
+    login_btn: 'Login करें',
+    no_account: 'नया खाता बनाना है?',
+    signup_link_text: 'Sign Up करें →',
+    try_demo_account: 'डेमो चलाएं — शर्मा परिवार',
+
+    // Join Family Page
+    join_title: 'परिवार से जुड़ें',
+    join_which_profile: 'किस प्रोफ़ाइल से जुड़ना चाहते हैं?',
+    join_btn: 'जुड़ें →',
+    join_success_title: 'परिवार से जुड़ गए!',
+    join_success_sub: 'अब आप इस परिवार का हिस्सा हैं।',
+
+    // Add Member Screen
+    add_member_screen_title: 'परिवार का सदस्य जोड़ें',
+    add_member_screen_sub: 'घर के बड़े सदस्य होम स्क्रीन पर अपनी फोटो छूकर बात कर सकते हैं!',
+    member_name_placeholder: 'जैसे: Ramesh Sharma',
+    adding_member: 'जोड़ रहे हैं...',
+    member_added_success: '{name} को परिवार में जोड़ दिया गया!',
+    add_another: '+ और सदस्य जोड़ें',
+    view_family: 'Done - परिवार देखें',
+
+    // Warnings & Notices
+    warning_autotranslate_title: 'ब्राउज़र ऑटो-ट्रांसलेट बंद रखें',
+    warning_autotranslate_desc: 'Chrome या Edge का ऑटो-ट्रांसलेट (Google Translate) हिंदी और हिंग्लिश शब्दों को बिगाड़ सकता है। सही अनुभव के लिए पता बार (address bar) से "Never translate this site" चुनें।',
+    warning_apikey_title: 'वॉइस फ़ीचर्स और API कुंजी सूचना',
+    warning_apikey_desc: 'प्राकृतिक भारतीय आवाज़ व तेज़ जवाब के लिए Sarvam AI और Gemini API Key सबसे अच्छी रहती है। कुंजी के बिना भी साथी ब्राउज़र वॉइस मोड में 100% मुफ़्त काम करता है।',
+
+    // FAQ items
+    faq_title: 'अक्सर पूछे जाने वाले सवाल (FAQ)',
+    faq_subtitle: 'Frequently Asked Questions & Advisories',
+    faq_autotranslate_q: 'ब्राउज़र में शब्द अजीब क्यों दिखते हैं? (Auto-Translate बंद करें)',
+    faq_autotranslate_a: 'यदि आपके ब्राउज़र में Google Translate चालू है, तो वह हिंदी और हिंग्लिश को गलत तरीके से अनुवादित कर देता है। अपने ब्राउज़र के एड्रेस बार में अनुवाद आइकन पर क्लिक करें और "Never translate this site" (इस साइट का कभी अनुवाद न करें) चुनें।',
+    faq_apikey_q: 'क्या Sarvam AI या Gemini API Key ज़रूरी है?',
+    faq_apikey_a: 'ज़रूरी नहीं है! साथी में Built-in Browser Fallback Mode है, जिससे ब्राउज़र की अंतर्निहित स्पीच तकनीक से बिना किसी चाबी के भी बोलना और सुनना पूरी तरह काम करता है। Sarvam AI और Gemini कुंजी से आवाज़ और भी अधिक प्राकृतिक हो जाती है।',
+    faq_voice_q: 'माइक से बात कैसे करें? (How to use voice)',
+    faq_voice_a: 'स्क्रीन के बीच में बड़ा गोल माइक बटन दबाएं। जब वह गुलाबी रंग में चमके, तब आराम से बोलें। बोलना पूरा होने पर दोबारा माइक दबाएं या कुछ पल रुकें। साथी तुरंत आपको जवाब देगा।',
+    faq_medicine_q: 'दवाई की रिमाइंडर कैसे लगाएं? (Medicine Reminders)',
+    faq_medicine_a: 'माइक दबाकर बोलें: "मेरी बीपी की दवाई 8 बजे लगाओ" या दवाई स्क्रीन पर जाकर ऊपर वाले "+" बटन से भी समय और नाम लिखकर दवाई जोड़ सकते हैं। समय होने पर साथी याद दिलाएगा।',
+    faq_sos_q: 'इमरजेंसी / SOS बटन कैसे काम करता है? (SOS Alert)',
+    faq_sos_a: 'मदद स्क्रीन पर जाकर लाल बटन को 2 सेकंड तक दबाए रखें। इससे परिवार के सभी सदस्यों के फोन और परिवार फ़ीड में तुरंत इमरजेंसी सूचना पहुँच जाती है।',
+    faq_family_q: 'परिवार के नए सदस्य कैसे जोड़ें? (Family Invites)',
+    faq_family_a: 'परिवार स्क्रीन पर "Invite Members" पर टैप करें। 6 अक्षरों का कोड या WhatsApp लिंक अपने परिवार को भेजें। वे अपने फ़ोन से तुरंत परिवार से जुड़ सकते हैं।',
+    faq_keyless_q: 'क्या बिना इंटरनेट या बिना API Key के चलेगा? (Keyless Mode)',
+    faq_keyless_a: 'हाँ! यदि Sarvam AI की चाबी मौजूद न हो, तब भी साथी आपके ब्राउज़र (Chrome) की अंतर्निहित स्पीच तकनीक से बिना रुके पूरी तरह काम करता है। डेमो कभी रुकता नहीं।',
+    faq_contact_note: 'कुछ और पूछना चाहते हैं? अपने परिवार के सदस्य से संपर्क करें या होम स्क्रीन से माइक पर बोलकर पूछें।',
+
+    // Home / Profiles
+    faq_btn_label: 'मदद / FAQ',
+    settings_btn_label: 'Settings',
+    no_profiles_found: 'कोई प्रोफ़ाइल नहीं मिली',
+    add_profile: 'प्रोफ़ाइल जोड़ें',
+    add_new_member: '+ नया सदस्य जोड़ें',
+    logout_btn: 'Log Out (बाहर निकलें)',
 
     // Talk / Voice screen
     tap_and_speak: 'Tap and speak',
@@ -82,16 +163,26 @@ export const translations = {
     role_parent: 'माता/पिता',
     role_child: 'बेटा/बेटी',
     role_other: 'अन्य सदस्य',
+    join_family_title: 'परिवार से जुड़ें',
+    enter_invite_code: '6 अक्षरों का फैमिली इनवाइट कोड दर्ज करें',
+    member_count_single: '{count} सदस्य',
+    member_count_multi: '{count} सदस्य',
+    no_members_found: 'कोई सदस्य नहीं मिला',
+    you_tag: 'आप (You)',
+    join_family_btn: 'Join Family (जुड़ें)',
+    joining: 'जुड़ रहे हैं...',
 
     // Feed screen
     feed_title: 'परिवार का फ़ीड (Family Feed)',
     feed_sub: 'संदेश, वॉइस नोट्स और अपडेट्स',
     speak_to_family: 'परिवार को संदेश बोलें',
+    speak_to_family_sub: 'बोलकर संदेश भेजें',
     type_message_placeholder: 'परिवार को संदेश लिखें...',
     send_btn: 'भेजें',
     no_messages: 'अभी कोई संदेश नहीं है',
     no_messages_sub: 'परिवार को नमस्ते बोलें!',
     emergency_alert_badge: 'इमरजेंसी अलर्ट',
+    voice_note_badge: 'वॉइस नोट (Voice message)',
 
     // Emergency / Help screen
     emergency_title: 'इमरजेंसी मदद (SOS)',
@@ -120,6 +211,15 @@ export const translations = {
     manage_members: 'सदस्य जोड़ें और प्रबंधित करें',
     logout: 'Log Out (बाहर निकलें)',
     caregiver_controls: 'परिवार प्रबंधन (Family Controls)',
+
+    // Settings page
+    settings_title: 'Settings',
+    settings_text_size_desc: 'पढ़ने में आसानी के लिए अपने या माता-पिता के लिए आकार चुनें:',
+    settings_contrast_desc: 'डार्क टेक्स्ट और स्पष्ट बॉर्डर्स (WCAG AAA)',
+    settings_profile_link: 'प्रोफ़ाइल (My Profile)',
+    settings_faq_link: 'मदद और सवाल (FAQ)',
+    about_version: 'Version 2.0 • Made with care for Indian families',
+    about_tech: 'Sarvam AI + Gemini AI • Built for Hindi & English code-mixing',
   },
 
   'en-IN': {
@@ -137,6 +237,7 @@ export const translations = {
     tap_your_name: 'Tap your photo or name',
     namaste: 'Hello!',
     welcome_back: 'Welcome back!',
+    loading: 'One moment... Loading',
 
     // Landing / Onboarding page
     landing_hero_sub: 'Do everything with your voice — speak, don\'t type',
@@ -147,6 +248,86 @@ export const translations = {
     landing_already_account: 'Already have an account?',
     landing_login_btn: 'Log in →',
     landing_try_demo: 'Try Demo — Sharma Family',
+
+    // Signup Page
+    signup_back: 'Back',
+    signup_family_title: 'Create Family Account',
+    signup_individual_title: 'Create Individual Account',
+    signup_family_sub: 'Set up family account for your elders',
+    signup_individual_sub: 'Create individual voice account',
+    name_label: 'Your Name',
+    name_placeholder: 'e.g. Ramesh Sharma',
+    family_name_label: 'Family Name',
+    family_name_placeholder: 'e.g. Sharma Family',
+    email_label: 'Email',
+    password_label: 'Password',
+    password_placeholder: 'At least 6 characters',
+    pref_lang_label: 'Preferred Language',
+    role_label: 'Family Role',
+    signing_up: 'Creating account...',
+    signup_btn: 'Sign Up',
+    already_have_account: 'Already have an account?',
+    login_link_text: 'Log In →',
+
+    // Login Page
+    login_title: 'Welcome Back!',
+    login_sub: 'Log in to your Saathi account',
+    email_phone_label: 'Email or Phone',
+    email_phone_placeholder: 'demo@saathi.app',
+    logging_in: 'Logging in...',
+    login_btn: 'Log In',
+    no_account: 'Don\'t have an account?',
+    signup_link_text: 'Sign Up →',
+    try_demo_account: 'Try Demo — Sharma Family',
+
+    // Join Family Page
+    join_title: 'Join Family',
+    join_which_profile: 'Which profile would you like to join with?',
+    join_btn: 'Join →',
+    join_success_title: 'Joined Family!',
+    join_success_sub: 'You are now part of this family.',
+
+    // Add Member Screen
+    add_member_screen_title: 'Add Family Member',
+    add_member_screen_sub: 'Elders can simply tap their photo on the home screen to talk!',
+    member_name_placeholder: 'e.g. Ramesh Sharma',
+    adding_member: 'Adding member...',
+    member_added_success: '{name} has been added to the family!',
+    add_another: '+ Add Another',
+    view_family: 'Done - View Family',
+
+    // Warnings & Notices
+    warning_autotranslate_title: 'Turn Off Browser Auto-Translate',
+    warning_autotranslate_desc: 'Chrome / browser auto-translate may mangle Indian scripts and Hinglish into broken translations. Please disable auto-translate for this site (select "Never translate this site" in address bar) for the best experience.',
+    warning_apikey_title: 'Voice Features & API Keys Notice',
+    warning_apikey_desc: 'Saathi performs best with Sarvam AI & Gemini API keys for natural Indian accents and fast responses. Without keys, Saathi seamlessly falls back to free in-browser Web Speech mode.',
+
+    // FAQ items
+    faq_title: 'Frequently Asked Questions (FAQ)',
+    faq_subtitle: 'Frequently Asked Questions & Important Advisories',
+    faq_autotranslate_q: 'Why do Hindi / Hinglish words look strange? (Turn Off Auto-Translate)',
+    faq_autotranslate_a: 'If your browser has Google Translate auto-translate enabled, it attempts to machine-translate Hindi and Hinglish words, garbling them. Tap the translation icon in your browser address bar and select "Never translate this site".',
+    faq_apikey_q: 'Are Sarvam AI or Gemini API Keys required?',
+    faq_apikey_a: 'Not required! Saathi features a built-in Zero-Key Browser Fallback Mode that uses your browser\'s native speech engine for voice input and speech synthesis completely free. Sarvam AI and Gemini keys provide richer Indian regional accents and faster response.',
+    faq_voice_q: 'How do I use voice to talk?',
+    faq_voice_a: 'Tap the large circular microphone button in the center. When it glows, speak comfortably. Tap again when finished or pause; Saathi will respond instantly.',
+    faq_medicine_q: 'How do I set medicine reminders?',
+    faq_medicine_a: 'Tap the mic and say: "Remind BP tablet at 8 AM" or go to the Medicine screen and tap "+" to add your medicine name and time. Saathi will alert you on time.',
+    faq_sos_q: 'How does the Emergency / SOS button work?',
+    faq_sos_a: 'Go to the Help screen and press and hold the red SOS button for 2 seconds. This immediately alerts all family members and posts an emergency message to the family feed.',
+    faq_family_q: 'How do I add or invite family members?',
+    faq_family_a: 'On the Family screen, tap "Generate Invite Code". Share the 6-character code or WhatsApp link with your family so they can join right from their phones.',
+    faq_keyless_q: 'Does Saathi work without an API key? (Keyless Mode)',
+    faq_keyless_a: 'Yes! If you do not configure a Sarvam AI key, Saathi seamlessly runs using your browser\'s built-in Web Speech API without interruption.',
+    faq_contact_note: 'Have more questions? Ask your family caregiver or tap the mic on the home screen to talk to Saathi.',
+
+    // Home / Profiles
+    faq_btn_label: 'Help / FAQ',
+    settings_btn_label: 'Settings',
+    no_profiles_found: 'No profiles found',
+    add_profile: 'Add Profile',
+    add_new_member: '+ Add Family Member',
+    logout_btn: 'Log Out',
 
     // Talk / Voice screen
     tap_and_speak: 'Tap and speak',
@@ -200,16 +381,26 @@ export const translations = {
     role_parent: 'Parent',
     role_child: 'Child',
     role_other: 'Member',
+    join_family_title: 'Join Family',
+    enter_invite_code: 'Enter your 6-digit family invite code',
+    member_count_single: '{count} Member',
+    member_count_multi: '{count} Members',
+    no_members_found: 'No members found',
+    you_tag: 'You',
+    join_family_btn: 'Join Family',
+    joining: 'Joining...',
 
     // Feed screen
     feed_title: 'Family Feed',
     feed_sub: 'Messages, voice notes & updates',
     speak_to_family: 'Speak message to family',
+    speak_to_family_sub: 'Speak to send a message',
     type_message_placeholder: 'Type a message to family...',
     send_btn: 'Send',
     no_messages: 'No messages yet',
     no_messages_sub: 'Say hello to your family!',
     emergency_alert_badge: 'Emergency Alert',
+    voice_note_badge: 'Voice message',
 
     // Emergency / Help screen
     emergency_title: 'Emergency Help (SOS)',
@@ -238,6 +429,15 @@ export const translations = {
     manage_members: 'Add & Manage Members',
     logout: 'Log Out',
     caregiver_controls: 'Family & Caregiver Controls',
+
+    // Settings page
+    settings_title: 'Settings',
+    settings_text_size_desc: 'Select the text size that feels most comfortable for you or your parents:',
+    settings_contrast_desc: 'High-contrast text and sharp borders (WCAG AAA)',
+    settings_profile_link: 'My Profile',
+    settings_faq_link: 'Help & FAQs',
+    about_version: 'Version 2.0 • Made with care for Indian families',
+    about_tech: 'Sarvam AI + Gemini AI • Built for Hindi & English code-mixing',
   },
 
   'hi-Latn': {
@@ -255,6 +455,7 @@ export const translations = {
     tap_your_name: 'Apni photo ya naam par tap karein',
     namaste: 'Namaste!',
     welcome_back: 'Welcome back!',
+    loading: 'Ek pal... Loading',
 
     // Landing / Onboarding page
     landing_hero_sub: 'Bolkar sab kuch karein — speak, don\'t type',
@@ -265,6 +466,86 @@ export const translations = {
     landing_already_account: 'Pehle se account hai?',
     landing_login_btn: 'Login karein →',
     landing_try_demo: 'Demo chalayein — Sharma Parivar',
+
+    // Signup Page
+    signup_back: 'Wapas jayein',
+    signup_family_title: 'Parivaar Account Banayein',
+    signup_individual_title: 'Apna Account Banayein',
+    signup_family_sub: 'Buzurgon aur parivaar ke liye setup karein',
+    signup_individual_sub: 'Individual voice account banayein',
+    name_label: 'Aapka Naam',
+    name_placeholder: 'Jaise: Ramesh Sharma',
+    family_name_label: 'Parivaar ka Naam',
+    family_name_placeholder: 'Jaise: Sharma Parivar',
+    email_label: 'Email',
+    password_label: 'Password',
+    password_placeholder: 'Kam se kam 6 akshar',
+    pref_lang_label: 'Preferred Language (Bhasha)',
+    role_label: 'Parivaar mein Role',
+    signing_up: 'Account ban raha hai...',
+    signup_btn: 'Account Banayein',
+    already_have_account: 'Pehle se account hai?',
+    login_link_text: 'Login karein →',
+
+    // Login Page
+    login_title: 'Welcome Back!',
+    login_sub: 'Apne Saathi account mein login karein',
+    email_phone_label: 'Email ya Phone',
+    email_phone_placeholder: 'demo@saathi.app',
+    logging_in: 'Login ho raha hai...',
+    login_btn: 'Login Karein',
+    no_account: 'Naya account banana hai?',
+    signup_link_text: 'Sign Up karein →',
+    try_demo_account: 'Demo chalayein — Sharma Parivar',
+
+    // Join Family Page
+    join_title: 'Parivaar se Judein',
+    join_which_profile: 'Kis profile se judna chahte hain?',
+    join_btn: 'Judein →',
+    join_success_title: 'Parivaar se Jud Gaye!',
+    join_success_sub: 'Ab aap is parivaar ka hissa hain.',
+
+    // Add Member Screen
+    add_member_screen_title: 'Parivaar ka Member Jodein',
+    add_member_screen_sub: 'Ghar ke bade home screen par photo tap karke baat kar sakte hain!',
+    member_name_placeholder: 'Jaise: Ramesh Sharma',
+    adding_member: 'Jod rahe hain...',
+    member_added_success: '{name} ko parivaar mein jod diya gaya!',
+    add_another: '+ Aur Member Jodein',
+    view_family: 'Done - Parivaar Dekhein',
+
+    // Warnings & Notices
+    warning_autotranslate_title: 'Browser Auto-Translate Off Rakhein',
+    warning_autotranslate_desc: 'Chrome ka auto-translate Hindi aur Hinglish shabdon ko galat translate kar sakta hai. Address bar se "Never translate this site" chunein.',
+    warning_apikey_title: 'Voice Features & API Keys Notice',
+    warning_apikey_desc: 'Best voice experience ke liye Sarvam AI aur Gemini API key best rehti hai. Key ke bina bhi Saathi browser voice mode mein bilkul free smoothly chalta hai.',
+
+    // FAQ items
+    faq_title: 'Aksar Pooche Jaane Waale Sawaal (FAQ)',
+    faq_subtitle: 'Important FAQs & Advisories',
+    faq_autotranslate_q: 'Words ajeeb kyu dikh rahe hain? (Auto-Translate off karein)',
+    faq_autotranslate_a: 'Agar browser mein Google Translate on hai toh wo Hindi aur Hinglish words ko galat translate kar deta hai. Browser address bar mein translation icon par click karke "Never translate this site" select karein.',
+    faq_apikey_q: 'Kya Sarvam AI ya Gemini API Key zaroori hai?',
+    faq_apikey_a: 'Zaroori nahi hai! Saathi mein Built-in Browser Fallback Mode hai jisse bina key ke bhi browser speech se aawaz poori chalti hai. Keys se Indian regional accents aur fast responses milte hain.',
+    faq_voice_q: 'Mic se baat kaise karein? (How to use voice)',
+    faq_voice_a: 'Screen ke beech mein bada gol mic button dabayein. Jab wo glow kare, aaram se bolein. Saathi turant aapko jawab dega.',
+    faq_medicine_q: 'Dawai ka reminder kaise lagayein?',
+    faq_medicine_a: 'Mic dabakar bolein: "BP ki goli 8 baje lagao" ya Dawai screen par "+" button dabakar dawai ka naam aur time add karein.',
+    faq_sos_q: 'Emergency / SOS button kaise kaam karta hai?',
+    faq_sos_a: 'Madad screen par jaakar red SOS button ko 2 second press & hold karein. Sabhi family members aur feed mein turant alert chala jayega.',
+    faq_family_q: 'Parivaar ke naye members kaise jodein?',
+    faq_family_a: 'Parivaar screen par "Invite Code banayein" par tap karein. 6-digit code ya WhatsApp link share karein taaki wo phone se jud sakein.',
+    faq_keyless_q: 'Kya bina internet ya bina API Key ke chalega?',
+    faq_keyless_a: 'Haan! Agar Sarvam AI key na ho tab bhi Saathi aapke browser speech engine se bina ruke 100% free kaam karta hai.',
+    faq_contact_note: 'Kuch aur poochna hai? Parivaar ke member se baat karein ya mic dabakar poochhein.',
+
+    // Home / Profiles
+    faq_btn_label: 'Madad / FAQ',
+    settings_btn_label: 'Settings',
+    no_profiles_found: 'Koi profile nahi mili',
+    add_profile: 'Profile Jodein',
+    add_new_member: '+ Naya Member Jodein',
+    logout_btn: 'Log Out',
 
     // Talk / Voice screen
     tap_and_speak: 'Tap and speak',
@@ -318,16 +599,26 @@ export const translations = {
     role_parent: 'Mummy/Papa',
     role_child: 'Beta/Beti',
     role_other: 'Member',
+    join_family_title: 'Parivaar se Judein',
+    enter_invite_code: '6-digit family invite code dalein',
+    member_count_single: '{count} Member',
+    member_count_multi: '{count} Members',
+    no_members_found: 'Koi member nahi mila',
+    you_tag: 'Aap (You)',
+    join_family_btn: 'Parivaar se Judein',
+    joining: 'Jud rahe hain...',
 
     // Feed screen
     feed_title: 'Parivaar ka Feed',
     feed_sub: 'Messages, voice notes & updates',
     speak_to_family: 'Parivaar ko message bolein',
+    speak_to_family_sub: 'Bolkar message bhejein',
     type_message_placeholder: 'Parivaar ko message likhein...',
     send_btn: 'Send',
     no_messages: 'Abhi koi message nahi hai',
     no_messages_sub: 'Parivaar ko namaste bolein!',
     emergency_alert_badge: 'Emergency Alert',
+    voice_note_badge: 'Voice message',
 
     // Emergency / Help screen
     emergency_title: 'Emergency Madad (SOS)',
@@ -356,6 +647,15 @@ export const translations = {
     manage_members: 'Members manage karein',
     logout: 'Log Out',
     caregiver_controls: 'Family & Caregiver Controls',
+
+    // Settings page
+    settings_title: 'Settings',
+    settings_text_size_desc: 'Font size chunein jo aapke ya mata-pita ke liye comfortable ho:',
+    settings_contrast_desc: 'Darker text aur sharp borders (WCAG AAA)',
+    settings_profile_link: 'Meri Profile',
+    settings_faq_link: 'Help & FAQs',
+    about_version: 'Version 2.0 • Made with care for Indian families',
+    about_tech: 'Sarvam AI + Gemini AI • Built for Hindi & English code-mixing',
   },
 };
 

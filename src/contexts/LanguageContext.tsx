@@ -23,22 +23,44 @@ const LanguageContext = createContext<LanguageContextType>({
 });
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [language, setLanguageState] = useState<string>('hi-IN');
+  const [language, setLanguageState] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const storedProfile = sessionStorage.getItem('activeProfile');
+        if (storedProfile) {
+          const p = JSON.parse(storedProfile);
+          if (p.language) return p.language;
+        }
+        const savedLang = localStorage.getItem('saathi-language');
+        if (savedLang) return savedLang;
+      } catch {}
+    }
+    return 'hi-IN';
+  });
 
   // Load language from active profile or localStorage
   useEffect(() => {
     try {
+      let resolvedLang = 'hi-IN';
       const storedProfile = sessionStorage.getItem('activeProfile');
       if (storedProfile) {
         const p = JSON.parse(storedProfile);
         if (p.language) {
+          resolvedLang = p.language;
           setLanguageState(p.language);
+          if (typeof document !== 'undefined') {
+            document.documentElement.lang = p.language.split('-')[0];
+          }
           return;
         }
       }
       const savedLang = localStorage.getItem('saathi-language');
       if (savedLang) {
+        resolvedLang = savedLang;
         setLanguageState(savedLang);
+      }
+      if (typeof document !== 'undefined') {
+        document.documentElement.lang = resolvedLang.split('-')[0];
       }
     } catch {}
   }, []);
@@ -47,6 +69,9 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     setLanguageState(newLang);
     try {
       localStorage.setItem('saathi-language', newLang);
+      if (typeof document !== 'undefined') {
+        document.documentElement.lang = (newLang || 'hi').split('-')[0];
+      }
 
       // Update activeProfile in sessionStorage
       const storedProfile = sessionStorage.getItem('activeProfile');

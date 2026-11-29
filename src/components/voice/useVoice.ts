@@ -226,9 +226,11 @@ export function useVoice({ language = 'hi-IN', onTranscript }: UseVoiceOptions =
       }
 
       if (!data.transcript) {
-        const msg = language === 'hi-IN'
-          ? 'माफ़ कीजिए, मैं समझ नहीं पाया। कृपया फिर से बोलिए जी।'
-          : 'Sorry, could you say that again?';
+        const msg = language?.startsWith('en')
+          ? 'Sorry, could you say that again?'
+          : language === 'hi-Latn'
+          ? 'Maaf kijiye, main samajh nahi paya. Kripya fir se boliye ji.'
+          : 'माफ़ कीजिए, मैं समझ नहीं पाया। कृपया फिर से बोलिए जी।';
         setTranscript('');
         setError(msg);
         setState('idle');
@@ -239,9 +241,11 @@ export function useVoice({ language = 'hi-IN', onTranscript }: UseVoiceOptions =
       setState('idle');
       onTranscript?.(data.transcript);
     } catch {
-      const msg = language === 'hi-IN'
-        ? 'माफ़ कीजिए, मैं समझ नहीं पाया। कृपया फिर से बोलिए जी।'
-        : 'Sorry, could you say that again?';
+      const msg = language?.startsWith('en')
+        ? 'Sorry, could you say that again?'
+        : language === 'hi-Latn'
+        ? 'Maaf kijiye, main samajh nahi paya. Kripya fir se boliye ji.'
+        : 'माफ़ कीजिए, मैं समझ नहीं पाया। कृपया फिर से बोलिए जी।';
       setError(msg);
       setState('idle');
     }
@@ -259,7 +263,7 @@ export function useVoice({ language = 'hi-IN', onTranscript }: UseVoiceOptions =
     }
 
     const recognition = new SpeechRecognition();
-    recognition.lang = language === 'en-IN' ? 'en-IN' : 'hi-IN';
+    recognition.lang = language?.startsWith('en') ? 'en-IN' : 'hi-IN';
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
     browserSTTRef.current = recognition;
@@ -275,9 +279,11 @@ export function useVoice({ language = 'hi-IN', onTranscript }: UseVoiceOptions =
 
     recognition.onerror = (e: any) => {
       console.warn('[Saathi Voice] Browser SpeechRecognition error:', e);
-      const msg = language === 'hi-IN'
-        ? 'माफ़ कीजिए, मैं समझ नहीं पाया। कृपया फिर से बोलिए जी।'
-        : 'Sorry, could you say that again?';
+      const msg = language?.startsWith('en')
+        ? 'Sorry, could you say that again?'
+        : language === 'hi-Latn'
+        ? 'Maaf kijiye, main samajh nahi paya. Kripya fir se boliye ji.'
+        : 'माफ़ कीजिए, मैं समझ नहीं पाया। कृपया फिर से बोलिए जी।';
       setError(msg);
       setState('idle');
     };

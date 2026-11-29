@@ -17,8 +17,10 @@ Rules:
 - End with an encouraging note if appropriate.`;
 
 export async function POST(req: NextRequest) {
+  let reqLanguage = 'hi-IN';
   try {
     const { question, language = 'hi-IN' } = await req.json();
+    reqLanguage = language;
 
     if (!question) {
       return NextResponse.json({ error: 'No question provided' }, { status: 400 });
@@ -27,9 +29,11 @@ export async function POST(req: NextRequest) {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey || apiKey.trim() === '' || apiKey === 'your_gemini_api_key_here') {
       // Friendly message explaining key is not set, without crashing
-      const fallback = language === 'hi-IN'
-        ? 'AI प्रश्न-उत्तर कुंजी (GEMINI_API_KEY) सेट नहीं है। आप बिना कुंजी के दवाई रिमाइंडर और परिवार संदेश सभी फीचर्स चला सकते हैं!'
-        : 'AI answering key (GEMINI_API_KEY) is not set. Medicine reminders and family messages work fully without keys!';
+      const fallback = language?.startsWith('en')
+        ? 'AI answering key (GEMINI_API_KEY) is not set. Medicine reminders and family messages work fully without keys!'
+        : language === 'hi-Latn'
+        ? 'AI question-answer key (GEMINI_API_KEY) set nahi hai. Aap bina key ke dawai reminder aur family messages chala sakte hain!'
+        : 'AI प्रश्न-उत्तर कुंजी (GEMINI_API_KEY) सेट नहीं है। आप बिना कुंजी के दवाई रिमाइंडर और परिवार संदेश सभी फीचर्स चला सकते हैं!';
       return NextResponse.json({ answer: fallback, noKey: true });
     }
 
@@ -59,12 +63,22 @@ export async function POST(req: NextRequest) {
     }
 
     const data = await response.json() as any;
-    const answer = data.choices?.[0]?.message?.content || (language === 'hi-IN' ? 'माफ़ कीजिए, मैं समझ नहीं पाया।' : 'Sorry, I could not understand.');
+    const answer = data.choices?.[0]?.message?.content || (
+      language?.startsWith('en')
+        ? 'Sorry, I could not understand.'
+        : language === 'hi-Latn'
+        ? 'Maaf kijiye, main samajh nahi paya.'
+        : 'माफ़ कीजिए, मैं समझ नहीं पाया।'
+    );
 
     return NextResponse.json({ answer });
   } catch (err: any) {
     console.error('Ask error:', err);
-    const fallback = 'माफ़ कीजिए, मैं अभी जवाब नहीं दे पा रहा हूँ। थोड़ी देर में कोशिश कीजिए जी।';
+    const fallback = reqLanguage?.startsWith('en')
+      ? 'Sorry, I am unable to answer right now. Please try again in a moment.'
+      : reqLanguage === 'hi-Latn'
+      ? 'Maaf kijiye, main abhi jawab nahi de pa raha hoon. Thodi der mein try kijiye ji.'
+      : 'माफ़ कीजिए, मैं अभी जवाब नहीं दे पा रहा हूँ। थोड़ी देर में कोशिश कीजिए जी।';
     return NextResponse.json({ answer: fallback });
   }
 }

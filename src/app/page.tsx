@@ -30,6 +30,7 @@ export default function WelcomePage() {
     <div
       className="relative min-h-screen w-full max-w-[480px] mx-auto flex flex-col items-center overflow-x-hidden"
       style={{ background: 'var(--c-canvas)' }}
+      suppressHydrationWarning
     >
       {/* Ambient bg */}
       <div className="ambient-bg" aria-hidden />
@@ -37,7 +38,7 @@ export default function WelcomePage() {
       {/* Top Header: Language Picker + Aa toggle */}
       <div className="relative z-10 w-full flex items-center justify-between px-5 pt-5 pb-0">
         {/* Language selector pills */}
-        <div className="flex items-center gap-1 p-1 rounded-full bg-white/70 backdrop-blur-md shadow-sm border border-black/5">
+        <div className="flex items-center gap-1 p-1 rounded-full bg-white/80 backdrop-blur-md shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
           <Globe size={13} className="text-[#6B6880] ml-1.5 mr-0.5" />
           {supportedLanguages.slice(0, 3).map(lang => (
             <button
@@ -165,6 +166,15 @@ export default function WelcomePage() {
             style={{ maxWidth: '100%', fontSize: 'var(--t-sm)', justifyContent: 'center' }}
           >
             {t('landing_try_demo')}
+          </Link>
+        </div>
+
+        <div className="mt-6 pt-3">
+          <Link
+            href="/faq"
+            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#6B6880] hover:text-[#2B2A33] transition-colors py-1 px-3 rounded-full bg-white/60 shadow-xs"
+          >
+            <span>💡 {t('warning_autotranslate_title')} • {t('faq_btn_label')}</span>
           </Link>
         </div>
       </div>

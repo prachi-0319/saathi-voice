@@ -19,6 +19,7 @@ export default function EmergencyPage() {
 
   const activeLang = profile?.language || language || 'hi-IN';
   const isEnglish = activeLang.startsWith('en');
+  const isHinglish = activeLang === 'hi-Latn';
 
   const { speak } = useVoice({ language: activeLang });
 
@@ -31,17 +32,21 @@ export default function EmergencyPage() {
     const timer = setTimeout(() => {
       const msg = isEnglish
         ? 'Emergency help. Press and hold the button for 2 seconds to alert your family.'
+        : isHinglish
+        ? 'Emergency madad. Button 2 second dabaye rakhein, family ko alert jayega.'
         : 'इमरजेंसी सहायता। बटन 2 सेकंड दबाकर रखें, परिवार को तुरंत सूचना जाएगी।';
       speak(msg);
     }, 400);
 
     return () => clearTimeout(timer);
-  }, [router, isEnglish]);
+  }, [router, isEnglish, isHinglish]);
 
   async function triggerEmergency() {
     if (!profile?.family_id) {
       const msg = isEnglish
         ? 'You are not linked to a family yet.'
+        : isHinglish
+        ? 'Aap kisi parivaar se nahi jude hain ji.'
         : 'आप किसी परिवार से नहीं जुड़े हैं जी। पहले परिवार से जुड़ें।';
       speak(msg);
       return;
@@ -56,10 +61,18 @@ export default function EmergencyPage() {
       setSent(true);
       const alertReply = isEnglish
         ? 'Emergency alert sent! Your family has been notified.'
+        : isHinglish
+        ? 'Emergency alert bhej diya gaya hai! Family ko alert mil gaya hai.'
         : 'इमरजेंसी अलर्ट भेज दिया गया है! आपका परिवार तुरंत सूचना पा चुका है। हिम्मत रखिए जी।';
       speak(alertReply);
     } catch {
-      speak(isEnglish ? 'Alert could not be sent. Please call your family directly.' : 'अलर्ट नहीं जा पाया। परिवार को सीधे फ़ोन करें।');
+      speak(
+        isEnglish
+          ? 'Alert could not be sent. Please call your family directly.'
+          : isHinglish
+          ? 'Alert nahi ja paya. Family ko direct call karein.'
+          : 'अलर्ट नहीं जा पाया। परिवार को सीधे फ़ोन करें।'
+      );
     } finally {
       setSending(false);
       setHoldProgress(0);
@@ -188,7 +201,7 @@ export default function EmergencyPage() {
               >
                 <AlertCircle size={36} strokeWidth={2.5} />
                 <span className="font-display font-black text-sm tracking-wider uppercase">
-                  {sending ? (isEnglish ? 'Sending...' : 'भेज रहे हैं...') : holdProgress > 0 ? t('holding') : t('hold_sos')}
+                  {sending ? (isEnglish ? 'Sending...' : isHinglish ? 'Bhej rahe hain...' : 'भेज रहे हैं...') : holdProgress > 0 ? t('holding') : t('hold_sos')}
                 </span>
               </button>
             </div>
