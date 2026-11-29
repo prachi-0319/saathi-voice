@@ -81,10 +81,10 @@ export default function WelcomePage() {
           {t('tagline')}
         </p>
         <p
-          className="mt-1"
+          className="mt-1 font-medium"
           style={{ fontSize: 'var(--t-sm)', color: 'var(--c-muted)' }}
         >
-          बोलकर सब कुछ करें — speak, don't type
+          {t('landing_hero_sub')}
         </p>
       </div>
 
@@ -107,10 +107,10 @@ export default function WelcomePage() {
                 className="font-display font-bold leading-snug"
                 style={{ fontFamily: 'Nunito, system-ui', fontSize: 'var(--t-xl)', color: 'var(--c-ink)' }}
               >
-                परिवार के लिए
+                {t('landing_family_title')}
               </h2>
               <p style={{ fontSize: 'var(--t-sm)', color: 'var(--c-muted)' }}>
-                Family Account — Parents &amp; Elders
+                {t('landing_family_sub')}
               </p>
             </div>
             <ChevronRight size={20} color="var(--c-muted)" strokeWidth={2} />
@@ -134,10 +134,10 @@ export default function WelcomePage() {
                 className="font-display font-bold leading-snug"
                 style={{ fontFamily: 'Nunito, system-ui', fontSize: 'var(--t-xl)', color: 'var(--c-ink)' }}
               >
-                अपने लिए
+                {t('landing_individual_title')}
               </h2>
               <p style={{ fontSize: 'var(--t-sm)', color: 'var(--c-muted)' }}>
-                Individual Account
+                {t('landing_individual_sub')}
               </p>
             </div>
             <ChevronRight size={20} color="var(--c-muted)" strokeWidth={2} />
@@ -148,14 +148,14 @@ export default function WelcomePage() {
       {/* Login */}
       <div className="relative z-10 w-full px-5 pb-10 text-center">
         <p style={{ fontSize: 'var(--t-sm)', color: 'var(--c-muted)' }}>
-          पहले से खाता है?
+          {t('landing_already_account')}
         </p>
         <Link
           href="/login"
           className="inline-block mt-1 font-semibold"
           style={{ fontSize: 'var(--t-base)', color: '#7C3AED' }}
         >
-          Login करें →
+          {t('landing_login_btn')}
         </Link>
 
         <div className="mt-5">
@@ -164,7 +164,7 @@ export default function WelcomePage() {
             className="btn btn-ghost w-full"
             style={{ maxWidth: '100%', fontSize: 'var(--t-sm)', justifyContent: 'center' }}
           >
-            Try Demo — Sharma Parivar
+            {t('landing_try_demo')}
           </Link>
         </div>
       </div>

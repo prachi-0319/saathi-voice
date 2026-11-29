@@ -1,5 +1,5 @@
 // src/lib/i18n/translations.ts
-// Comprehensive translation keys for Saathi UI strings
+// Comprehensive translation keys for Saathi UI strings across Hindi, English, and Hinglish
 
 export type TranslationKey = keyof typeof translations['hi-IN'];
 
@@ -19,6 +19,16 @@ export const translations = {
     tap_your_name: 'अपनी फोटो या नाम पर टैप करें',
     namaste: 'नमस्ते!',
     welcome_back: 'वापस आइए!',
+
+    // Landing / Onboarding page
+    landing_hero_sub: 'बोलकर सब कुछ करें — बोलें, टाइप न करें',
+    landing_family_title: 'परिवार के लिए',
+    landing_family_sub: 'फैमिली अकाउंट — माता-पिता व बुजुर्ग',
+    landing_individual_title: 'अपने लिए',
+    landing_individual_sub: 'व्यक्तिगत अकाउंट',
+    landing_already_account: 'पहले से खाता है?',
+    landing_login_btn: 'Login करें →',
+    landing_try_demo: 'डेमो चलाएं — शर्मा परिवार',
 
     // Talk / Voice screen
     tap_and_speak: 'Tap and speak',
@@ -128,6 +138,16 @@ export const translations = {
     namaste: 'Hello!',
     welcome_back: 'Welcome back!',
 
+    // Landing / Onboarding page
+    landing_hero_sub: 'Do everything with your voice — speak, don\'t type',
+    landing_family_title: 'For Family',
+    landing_family_sub: 'Family Account — Parents & Elders',
+    landing_individual_title: 'For Myself',
+    landing_individual_sub: 'Individual Account',
+    landing_already_account: 'Already have an account?',
+    landing_login_btn: 'Log in →',
+    landing_try_demo: 'Try Demo — Sharma Family',
+
     // Talk / Voice screen
     tap_and_speak: 'Tap and speak',
     tap_mic_sub: 'Tap the mic and speak',
@@ -219,13 +239,140 @@ export const translations = {
     logout: 'Log Out',
     caregiver_controls: 'Family & Caregiver Controls',
   },
+
+  'hi-Latn': {
+    // Navigation tabs
+    nav_talk: 'Baat karein',
+    nav_medicine: 'Dawai',
+    nav_family: 'Parivaar',
+    nav_feed: 'Feed',
+    nav_help: 'Madad',
+
+    // App header
+    app_title: 'Saathi',
+    tagline: 'Your voice companion',
+    who_is_talking: 'Kaun baat kar raha hai?',
+    tap_your_name: 'Apni photo ya naam par tap karein',
+    namaste: 'Namaste!',
+    welcome_back: 'Welcome back!',
+
+    // Landing / Onboarding page
+    landing_hero_sub: 'Bolkar sab kuch karein — speak, don\'t type',
+    landing_family_title: 'Parivaar ke liye',
+    landing_family_sub: 'Family Account — Parents & Elders',
+    landing_individual_title: 'Apne liye',
+    landing_individual_sub: 'Individual Account',
+    landing_already_account: 'Pehle se account hai?',
+    landing_login_btn: 'Login karein →',
+    landing_try_demo: 'Demo chalayein — Sharma Parivar',
+
+    // Talk / Voice screen
+    tap_and_speak: 'Tap and speak',
+    tap_mic_sub: 'Mic dabayein aur bolein',
+    mic_idle: 'Mic dabayein',
+    mic_listening: 'Sun raha hoon...',
+    mic_thinking: 'Soch raha hoon...',
+    mic_speaking: 'Bol raha hoon...',
+    browser_speech_mode: 'Browser Voice Mode active (No keys needed)',
+    shortcut_medicine: 'Dawai (Medicine)',
+    shortcut_medicine_sub: 'Reminders & Log',
+    shortcut_family: 'Parivaar (Family)',
+    shortcut_family_sub: 'Members & Roles',
+    shortcut_help: 'Madad (Help)',
+    shortcut_help_sub: 'Emergency Alert',
+    you_said: 'Aapne kaha:',
+    saathi_reply: 'Saathi:',
+
+    // Medicine screen
+    medicine_title: 'Dawai Reminders',
+    medicine_schedule: 'Dawai Schedule',
+    speak_to_add: 'Bolkar dawai lagayein',
+    speak_to_add_example: '"BP ki goli 8 baje lagao"',
+    daily_progress: 'Aaj ka schedule (Daily Progress)',
+    taken_of: '{taken} of {total} le li',
+    all_taken: 'Aaj ki saari dawaiyan le li hain! Bahut badhiya 🙏',
+    time_badge: 'Time: {time} baje',
+    i_took_it: 'I took it (Dawai le li)',
+    taken: 'Taken (Le li ✓)',
+    new_medicine: 'Nayi Dawai',
+    close_form: 'Band karein',
+    medicine_name_label: 'Dawai ka naam',
+    medicine_name_placeholder: 'Jaise: BP ki goli',
+    time_label: 'Time',
+    save_medicine: 'Save Dawai',
+    no_reminders: 'Koi reminder nahi hai',
+    no_reminders_sub: 'Mic dabakar bolein ya "+" dabayein',
+
+    // Family screen
+    family_title: 'Parivaar (Family)',
+    family_members_section: 'Parivaar ke members',
+    invite_members_section: 'Parivaar ko invite karein',
+    invite_sub: 'Code ya invite link share karein',
+    invite_code_label: 'Invite Code',
+    copy_link: 'Copy Link',
+    copied: 'Copied ✓',
+    share_whatsapp: 'WhatsApp par share karein',
+    add_member_btn: '+ Naya member jodein',
+    generate_code_btn: 'Invite Code banayein',
+    role_grandparent: 'Dada/Dadi • Nana/Nani',
+    role_parent: 'Mummy/Papa',
+    role_child: 'Beta/Beti',
+    role_other: 'Member',
+
+    // Feed screen
+    feed_title: 'Parivaar ka Feed',
+    feed_sub: 'Messages, voice notes & updates',
+    speak_to_family: 'Parivaar ko message bolein',
+    type_message_placeholder: 'Parivaar ko message likhein...',
+    send_btn: 'Send',
+    no_messages: 'Abhi koi message nahi hai',
+    no_messages_sub: 'Parivaar ko namaste bolein!',
+    emergency_alert_badge: 'Emergency Alert',
+
+    // Emergency / Help screen
+    emergency_title: 'Emergency Madad (SOS)',
+    emergency_guidance: 'Button ko 2 second dabaye rakhein • Family ko alert jayega',
+    hold_sos: 'HOLD FOR SOS',
+    holding: 'Dabaye rakhein...',
+    emergency_sent_title: 'Alert bhej diya!',
+    emergency_sent_sub: 'Aapki family ko alert mil gaya hai. Wo aapse contact kar rahe hain.',
+    cancel_btn: 'Galti se khul gaya? Wapas jayein (Cancel)',
+    go_home: 'Wapas jayein (Go Home)',
+
+    // Profile screen & Settings
+    profile_title: 'Meri Profile',
+    profile_details: 'Profile Details',
+    language_setting: 'Language (Bhasha)',
+    language_setting_sub: 'Saathi aapse isi bhasha mein baat karega',
+    text_size_title: 'Text Size',
+    text_size_sub: 'Padhne ke liye font size chunein',
+    size_normal: 'Aa (Normal)',
+    size_large: 'Aa+ (Large)',
+    size_xl: 'Aa++ (Extra Large)',
+    contrast_title: 'High Contrast Mode',
+    contrast_sub: 'Darker text aur sharp borders',
+    switch_profile: 'Switch Profile',
+    family_role_label: 'Family Role',
+    manage_members: 'Members manage karein',
+    logout: 'Log Out',
+    caregiver_controls: 'Family & Caregiver Controls',
+  },
 };
 
 export function getTranslation(lang: string = 'hi-IN', key: TranslationKey, params?: Record<string, string | number>): string {
-  // If the language is English or begins with 'en', use English translations
-  const langKey: 'hi-IN' | 'en-IN' = lang?.toLowerCase().startsWith('en') ? 'en-IN' : 'hi-IN';
-  const dict = translations[langKey] || translations['hi-IN'];
-  let str: string = dict[key] || translations['hi-IN'][key] || key;
+  let langKey: string = lang;
+  if (lang?.toLowerCase().startsWith('en')) {
+    langKey = 'en-IN';
+  } else if (lang === 'hi-Latn') {
+    langKey = 'hi-Latn';
+  } else if ((translations as any)[lang]) {
+    langKey = lang;
+  } else {
+    langKey = 'hi-IN';
+  }
+
+  const dict = (translations as any)[langKey] || translations['hi-IN'];
+  let str: string = dict[key] || translations['en-IN'][key] || translations['hi-IN'][key] || key;
 
   if (params) {
     Object.entries(params).forEach(([paramKey, val]) => {
