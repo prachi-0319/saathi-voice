@@ -124,7 +124,7 @@ export default function HomePage() {
 
         {/* Profiles Grid: 2 columns, large round avatars, clean names */}
         {allProfiles.length > 0 ? (
-          <div className="grid grid-cols-2 gap-3.5 mb-8">
+          <div className="grid grid-cols-2 gap-y-7 gap-x-4 my-6">
             {allProfiles.map(profile => (
               <ProfileCard
                 key={profile.id}

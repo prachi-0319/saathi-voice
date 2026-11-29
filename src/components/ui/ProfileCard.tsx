@@ -1,6 +1,6 @@
 'use client';
 // src/components/ui/ProfileCard.tsx
-// Redesigned: Large soft gradient avatar with initials, clean typography, no emojis, 8px grid
+// Pure circular avatar buttons without enclosing card boxes
 
 import React from 'react';
 import { Check } from 'lucide-react';
@@ -16,7 +16,7 @@ interface ProfileCardProps {
 // Deterministic gentle pastel gradients for avatars
 const AVATAR_GRADIENTS = [
   'from-[#FDBA74] to-[#F472B6]', // Peach to Pink
-  'from-[#BAE6FD] to-[#A78BFA]', // Sky to Lavender
+  'from-[#BAE6FD] to-[#818CF8]', // Sky to Lavender
   'from-[#86EFAC] to-[#38BDF8]', // Sage to Sky
   'from-[#C4B5FD] to-[#F472B6]', // Lavender to Rose
   'from-[#FDE68A] to-[#FDBA74]', // Butter to Peach
@@ -31,18 +31,11 @@ export function ProfileCard({ name, photoUrl, onClick, selected }: ProfileCardPr
   return (
     <button
       onClick={onClick}
-      className={`
-        flex flex-col items-center justify-center p-5 rounded-[24px] transition-all duration-200 active:scale-[0.97]
-        w-full min-h-[170px] text-center relative
-        ${selected
-          ? 'bg-purple-50/80 shadow-[0_8px_24px_rgba(196,181,253,0.3)] ring-2 ring-purple-300'
-          : 'bg-white/80 backdrop-blur-sm shadow-[0_4px_20px_rgba(0,0,0,0.04)] hover:shadow-[0_8px_28px_rgba(0,0,0,0.07)] hover:bg-white'
-        }
-      `}
+      className="flex flex-col items-center justify-center p-2 transition-all duration-200 active:scale-[0.95] w-full text-center relative group focus:outline-none"
     >
       {/* Soft gradient circular avatar */}
       <div
-        className={`w-20 h-20 rounded-full flex items-center justify-center bg-gradient-to-tr ${grad} text-white text-3xl font-bold flex-shrink-0 mb-3 shadow-[0_4px_16px_rgba(0,0,0,0.08)]`}
+        className={`w-24 h-24 sm:w-28 sm:h-28 rounded-full flex items-center justify-center bg-gradient-to-tr ${grad} text-white text-4xl font-extrabold flex-shrink-0 mb-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.08)] group-hover:scale-105 group-hover:shadow-[0_12px_30px_rgba(0,0,0,0.12)] transition-all`}
       >
         {photoUrl && !photoUrl.includes('.png') ? (
           <img src={photoUrl} alt={name} className="w-full h-full rounded-full object-cover" />
@@ -51,16 +44,16 @@ export function ProfileCard({ name, photoUrl, onClick, selected }: ProfileCardPr
         )}
       </div>
 
-      {/* Name below avatar in single line at 22-24px, no clipping */}
+      {/* Name below avatar in single line at 24px, no clipping */}
       <div className="w-full px-1">
-        <p className="font-display font-extrabold text-[#2B2A33] text-[22px] truncate leading-tight tracking-tight">
+        <p className="font-display font-extrabold text-[#2B2A33] text-[24px] truncate leading-tight tracking-tight group-hover:text-[#7C3AED] transition-colors">
           {name}
         </p>
       </div>
 
       {selected && (
-        <span className="absolute top-3 right-3 w-6 h-6 rounded-full bg-purple-600 text-white flex items-center justify-center shadow-sm">
-          <Check size={14} strokeWidth={3} />
+        <span className="absolute top-1 right-6 w-7 h-7 rounded-full bg-purple-600 text-white flex items-center justify-center shadow-md">
+          <Check size={16} strokeWidth={3} />
         </span>
       )}
     </button>

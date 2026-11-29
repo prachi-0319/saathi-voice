@@ -78,7 +78,7 @@ export function MicButton({ state, onToggle, size = 'giant', disabled }: MicButt
         style={{
           width:  dim.orb,
           height: dim.orb,
-          background: `radial-gradient(135deg, ${colors.from} 0%, ${colors.to} 100%)`,
+          background: `linear-gradient(135deg, ${colors.from} 0%, ${colors.to} 100%)`,
           boxShadow: `0 ${size === 'giant' ? 24 : 12}px ${size === 'giant' ? 60 : 32}px ${colors.glow}, 0 4px 16px rgba(0,0,0,0.08)`,
           animation: state === 'idle'
             ? 'orb-breathe 3s ease-in-out infinite'

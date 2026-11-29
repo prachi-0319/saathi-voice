@@ -46,26 +46,42 @@ async function run() {
     // 3. Signup
     await capture('03-signup', 'http://localhost:3000/signup');
 
-    // Perform Login
-    console.log('Logging in with demo credentials...');
-    await page.goto('http://localhost:3000/login?demo=1', { waitUntil: 'networkidle0' });
-    await page.waitForSelector('button[type="submit"]', { timeout: 5000 });
-    await new Promise(r => setTimeout(r, 400));
-    await page.click('button[type="submit"]');
-    await page.waitForNavigation({ waitUntil: 'networkidle0', timeout: 10000 }).catch(() => {});
-    await new Promise(r => setTimeout(r, 1000));
+    // Log in via API to get auth token
+    console.log('Logging in via API...');
+    const loginRes = await fetch('http://localhost:3000/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'demo@saathi.app', password: 'demo1234' }),
+    });
+    const setCookie = loginRes.headers.get('set-cookie');
+    const tokenMatch = setCookie ? setCookie.match(/saathi_token=([^;]+)/) : null;
+    const token = tokenMatch ? tokenMatch[1] : '';
+
+    if (token) {
+      await page.setCookie({
+        name: 'saathi_token',
+        value: token,
+        domain: 'localhost',
+        path: '/',
+      });
+      console.log('Cookie set successfully!');
+    }
 
     // 4. Who is talking?
     await capture('04-home-profiles', 'http://localhost:3000/home', 1000);
 
-    // Click on first profile (Dadu)
-    const profileBtn = await page.$('.grid button');
-    if (profileBtn) {
-      console.log('Selecting Dadu profile...');
-      await profileBtn.click();
-      await page.waitForNavigation({ waitUntil: 'networkidle0', timeout: 10000 }).catch(() => {});
-      await new Promise(r => setTimeout(r, 1000));
-    }
+    // Set activeProfile in sessionStorage
+    await page.evaluate(() => {
+      const p = {
+        id: 'dbd9a274-a879-4c4e-85a2-091ba37b6620',
+        name: 'Dadu',
+        role: 'grandparent',
+        language: 'hi-IN',
+        family_id: 'f566100b-6b87-4d11-a545-e4f39fc0905c',
+        is_admin: true,
+      };
+      sessionStorage.setItem('activeProfile', JSON.stringify(p));
+    });
 
     // 5. Talk Page
     await capture('05-talk', 'http://localhost:3000/talk', 1000);
