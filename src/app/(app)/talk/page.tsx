@@ -6,6 +6,7 @@ import { useVoice } from '@/components/voice/useVoice';
 import { MicButton } from '@/components/voice/MicButton';
 import { ResponseCard } from '@/components/voice/ResponseCard';
 import { AppShell } from '@/components/layout/AppShell';
+import { useTranslation } from '@/contexts/LanguageContext';
 import { parseIntent } from '@/lib/intent';
 import { Pill, Users, AlertCircle, ChevronRight, Mic } from 'lucide-react';
 
@@ -20,6 +21,7 @@ interface Profile {
 
 export default function TalkPage() {
   const router = useRouter();
+  const { t, language } = useTranslation();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [response, setResponse] = useState('');
   const [currentTranscript, setCurrentTranscript] = useState('');
@@ -44,8 +46,11 @@ export default function TalkPage() {
       .catch(() => {});
   }, [router]);
 
+  const activeLang = profile?.language || language || 'hi-IN';
+  const isEnglish = activeLang.startsWith('en');
+
   const { state, speak, toggleListening } = useVoice({
-    language: profile?.language || 'hi-IN',
+    language: activeLang,
     onTranscript: handleTranscript,
   });
 
@@ -54,8 +59,8 @@ export default function TalkPage() {
     setCurrentTranscript(text);
     setIsError(false);
 
-    // Speak "one moment" immediately in Devanagari
-    const thinking = profile.language === 'hi-IN' ? 'एक पल, सोच रहा हूँ...' : 'One moment...';
+    // Speak "one moment" immediately in appropriate language
+    const thinking = isEnglish ? 'One moment...' : 'एक पल, सोच रहा हूँ...';
     speak(thinking);
 
     const intent = parseIntent(text);
@@ -205,18 +210,18 @@ export default function TalkPage() {
   // Friendly greeting on mount
   useEffect(() => {
     if (profile) {
-      const greeting = profile.language === 'hi-IN'
-        ? `नमस्ते ${profile.name} जी! मैं साथी हूँ। माइक दबाइए और बोलिए।`
-        : `Hello ${profile.name}! I am Saathi. Tap the mic and speak.`;
-      const t = setTimeout(() => speak(greeting), 600);
-      return () => clearTimeout(t);
+      const greeting = isEnglish
+        ? `Hello ${profile.name}! I am Saathi. Tap the mic and speak.`
+        : `नमस्ते ${profile.name} जी! मैं साथी हूँ। माइक दबाइए और बोलिए।`;
+      const tTimer = setTimeout(() => speak(greeting), 600);
+      return () => clearTimeout(tTimer);
     }
-  }, [profile?.id]);
+  }, [profile?.id, isEnglish]);
 
   if (!profile) return null;
 
   return (
-    <AppShell profileName={profile.name} onBack={() => router.push('/home')} title="Saathi" accent="accent-lavender">
+    <AppShell profileName={profile.name} onBack={() => router.push('/home')} title={t('app_title')} accent="accent-lavender">
       <div className="flex flex-col items-center justify-between min-h-[calc(100vh-175px)] pb-2">
         {/* Top: Notice & "Tap and speak" */}
         <div className="w-full text-center pt-1 mb-2">
@@ -224,15 +229,15 @@ export default function TalkPage() {
           {isNoKeyMode && (
             <div className="mb-2 p-2 rounded-full bg-[#FFFBEB] text-[#92400E] text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm">
               <Mic size={14} />
-              <span>Browser Speech Mode (No keys required)</span>
+              <span>{t('browser_speech_mode')}</span>
             </div>
           )}
 
           <p className="font-display font-extrabold text-2xl sm:text-3xl text-[#2B2A33] tracking-tight">
-            Tap and speak
+            {t('tap_and_speak')}
           </p>
           <p className="text-xs sm:text-sm text-[#6B6880] font-medium mt-0.5">
-            माइक दबाएं और बोलें
+            {t('tap_mic_sub')}
           </p>
         </div>
 
@@ -266,10 +271,10 @@ export default function TalkPage() {
               </div>
               <div className="text-left">
                 <span className="font-display font-bold text-lg text-[#2B2A33] block leading-tight">
-                  दवाई (Medicine)
+                  {t('shortcut_medicine')}
                 </span>
                 <span className="text-xs text-[#6B6880] font-medium">
-                  Reminders & Log
+                  {t('shortcut_medicine_sub')}
                 </span>
               </div>
             </div>
@@ -287,10 +292,10 @@ export default function TalkPage() {
               </div>
               <div className="text-left">
                 <span className="font-display font-bold text-lg text-[#2B2A33] block leading-tight">
-                  परिवार (Family)
+                  {t('shortcut_family')}
                 </span>
                 <span className="text-xs text-[#6B6880] font-medium">
-                  Messages & Updates
+                  {t('shortcut_family_sub')}
                 </span>
               </div>
             </div>
@@ -308,10 +313,10 @@ export default function TalkPage() {
               </div>
               <div className="text-left">
                 <span className="font-display font-bold text-lg text-[#DC2626] block leading-tight">
-                  मदद (Help)
+                  {t('shortcut_help')}
                 </span>
                 <span className="text-xs text-[#991B1B]/70 font-medium">
-                  Emergency Alert
+                  {t('shortcut_help_sub')}
                 </span>
               </div>
             </div>

@@ -6,6 +6,7 @@ import { AppShell } from '@/components/layout/AppShell';
 import { BigButton } from '@/components/ui/BigButton';
 import { useVoice } from '@/components/voice/useVoice';
 import { MicButton } from '@/components/voice/MicButton';
+import { useTranslation } from '@/contexts/LanguageContext';
 import { parseIntent } from '@/lib/intent';
 import { Pill, Clock, Plus, X, Check, CheckCircle2, Mic } from 'lucide-react';
 
@@ -27,6 +28,7 @@ interface ReminderLog {
 
 export default function RemindersPage() {
   const router = useRouter();
+  const { t, language } = useTranslation();
   const [profile, setProfile] = useState<any>(null);
   const [reminders, setReminders] = useState<Reminder[]>([]);
   const [logs, setLogs] = useState<ReminderLog[]>([]);
@@ -34,8 +36,11 @@ export default function RemindersPage() {
   const [message, setMessage] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
 
+  const activeLang = profile?.language || language || 'hi-IN';
+  const isEnglish = activeLang.startsWith('en');
+
   const { state, speak, toggleListening } = useVoice({
-    language: profile?.language || 'hi-IN',
+    language: activeLang,
     onTranscript: handleVoiceCommand,
   });
 
@@ -65,9 +70,9 @@ export default function RemindersPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'taken' }),
     });
-    const reply = profile?.language === 'hi-IN'
-      ? `${medicineName} ले ली। बहुत खूब जी!`
-      : `Marked ${medicineName} as taken. Great job!`;
+    const reply = isEnglish
+      ? `Marked ${medicineName} as taken. Great job!`
+      : `${medicineName} ले ली। बहुत खूब जी!`;
     setMessage(reply);
     speak(reply);
     if (profile) loadReminders(profile.id);
@@ -82,14 +87,14 @@ export default function RemindersPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           profileId: profile.id,
-          medicineName: intent.medicineName || 'दवाई',
+          medicineName: intent.medicineName || (isEnglish ? 'Medicine' : 'दवाई'),
           doseTime: intent.time || '08:00',
         }),
       });
       if (res.ok) {
-        const reply = profile.language === 'hi-IN'
-          ? `${intent.medicineName || 'दवाई'} की रिमाइंडर ${intent.time} बजे के लिए लगा दी है जी।`
-          : `Reminder for ${intent.medicineName || 'medicine'} set for ${intent.time}.`;
+        const reply = isEnglish
+          ? `Reminder for ${intent.medicineName || 'medicine'} set for ${intent.time}.`
+          : `${intent.medicineName || 'दवाई'} की रिमाइंडर ${intent.time} बजे के लिए लगा दी है जी।`;
         setMessage(reply);
         speak(reply);
         loadReminders(profile.id);
@@ -111,7 +116,7 @@ export default function RemindersPage() {
   if (!profile) return null;
 
   return (
-    <AppShell profileName={profile.name} onBack={() => router.push('/talk')} title="दवाई Reminders" accent="accent-sage">
+    <AppShell profileName={profile.name} onBack={() => router.push('/talk')} title={t('medicine_title')} accent="accent-sage">
       <div className="space-y-4 pb-12">
         {/* Voice control banner */}
         <div className="s-surface-sage flex items-center justify-between p-3.5 rounded-2xl">
@@ -121,10 +126,10 @@ export default function RemindersPage() {
             </div>
             <div>
               <p className="text-xs font-bold text-[#166534] leading-tight">
-                बोलकर दवाई लगाएं
+                {t('speak_to_add')}
               </p>
               <p className="text-[11px] text-[#166534]/70">
-                "बीपी की गोली 8 बजे लगाओ"
+                {t('speak_to_add_example')}
               </p>
             </div>
           </div>
@@ -144,13 +149,13 @@ export default function RemindersPage() {
           <div className="s-card p-4 flex items-center justify-between">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-[#6B6880]">
-                आज का शेड्यूल / Daily Progress
+                {t('daily_progress')}
               </p>
               <h3 className="font-display font-extrabold text-xl text-[#2B2A33] mt-0.5">
-                {takenCount} of {totalCount} taken
+                {t('taken_of', { taken: takenCount, total: totalCount })}
               </h3>
               <p className="text-xs text-[#6B6880] mt-0.5">
-                {takenCount === totalCount ? 'सभी दवाइयाँ ले ली हैं! शाबाश 🙏' : 'समय पर दवाई लेना न भूलें'}
+                {takenCount === totalCount ? t('all_taken') : (isEnglish ? 'Remember to take medicines on time' : 'समय पर दवाई लेना न भूलें')}
               </p>
             </div>
 
@@ -185,7 +190,7 @@ export default function RemindersPage() {
         <div className="flex items-center justify-between pt-1">
           <div>
             <h2 className="font-display font-bold text-xl text-[#2B2A33]">
-              दवाइयाँ (Schedule)
+              {t('medicine_schedule')}
             </h2>
           </div>
           <button
@@ -194,7 +199,7 @@ export default function RemindersPage() {
             aria-label="Add Reminder"
           >
             {showAddForm ? <X size={16} /> : <Plus size={16} />}
-            <span>{showAddForm ? 'बंद करें' : 'नई दवाई'}</span>
+            <span>{showAddForm ? t('close_form') : t('new_medicine')}</span>
           </button>
         </div>
 
@@ -208,7 +213,8 @@ export default function RemindersPage() {
                 loadReminders(profile.id);
               }}
               speak={speak}
-              language={profile.language}
+              language={activeLang}
+              t={t}
             />
           </div>
         )}
@@ -216,16 +222,16 @@ export default function RemindersPage() {
         {/* Medicine list: Timeline view with soft tonal cards */}
         {loading ? (
           <div className="s-card text-center py-8">
-            <p className="text-sm font-bold text-[#6B6880]">एक पल... Loading</p>
+            <p className="text-sm font-bold text-[#6B6880]">{isEnglish ? 'Loading...' : 'एक पल... Loading'}</p>
           </div>
         ) : reminders.length === 0 ? (
           <div className="s-card text-center py-10">
             <div className="w-12 h-12 rounded-full bg-[#F0FDF4] text-[#16A34A] flex items-center justify-center mx-auto mb-2">
               <Pill size={24} />
             </div>
-            <p className="font-display font-bold text-lg text-[#2B2A33]">कोई रिमाइंडर नहीं है</p>
+            <p className="font-display font-bold text-lg text-[#2B2A33]">{t('no_reminders')}</p>
             <p className="text-xs text-[#6B6880] mt-1">
-              माइक दबाकर बोलें या ऊपर "+" बटन दबाएं
+              {t('no_reminders_sub')}
             </p>
           </div>
         ) : (
@@ -259,7 +265,7 @@ export default function RemindersPage() {
                         </p>
                         <p className="text-xs text-[#6B6880] font-medium mt-1 flex items-center gap-1.5">
                           <Clock size={14} className="text-[#6B6880]" />
-                          <span>समय: {reminder.dose_time} बजे</span>
+                          <span>{t('time_badge', { time: reminder.dose_time })}</span>
                         </p>
                       </div>
                     </div>
@@ -268,7 +274,7 @@ export default function RemindersPage() {
                       {taken ? (
                         <div className="flex items-center justify-center gap-2 bg-[#DCFCE7] text-[#166534] px-4 py-2.5 rounded-full font-bold text-sm">
                           <Check size={18} strokeWidth={2.5} />
-                          <span>Taken (दवाई ले ली)</span>
+                          <span>{t('taken')}</span>
                         </div>
                       ) : (
                         <button
@@ -276,7 +282,7 @@ export default function RemindersPage() {
                           className="w-full btn btn-sage min-h-[50px] flex items-center justify-center gap-2"
                         >
                           <Check size={18} strokeWidth={2.5} />
-                          <span>I took it (दवाई ले ली)</span>
+                          <span>{t('i_took_it')}</span>
                         </button>
                       )}
                     </div>
@@ -296,15 +302,18 @@ function AddReminderForm({
   onAdded,
   speak,
   language,
+  t,
 }: {
   profileId: string;
   onAdded: () => void;
   speak: (t: string) => Promise<void>;
   language: string;
+  t: (k: any) => string;
 }) {
   const [name, setName] = useState('');
   const [time, setTime] = useState('08:00');
   const [adding, setAdding] = useState(false);
+  const isEn = language.startsWith('en');
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
@@ -316,9 +325,9 @@ function AddReminderForm({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ profileId, medicineName: name.trim(), doseTime: time }),
       });
-      const reply = language === 'hi-IN'
-        ? `${name} की रिमाइंडर ${time} बजे के लिए जोड़ दी गई है जी।`
-        : `Reminder for ${name} added at ${time}.`;
+      const reply = isEn
+        ? `Reminder for ${name} added at ${time}.`
+        : `${name} की रिमाइंडर ${time} बजे के लिए जोड़ दी गई है जी।`;
       speak(reply);
       setName('');
       onAdded();
@@ -329,18 +338,18 @@ function AddReminderForm({
 
   return (
     <div>
-      <h3 className="font-display font-bold text-lg text-[#2B2A33] mb-3">नई दवाई जोड़ें (Add Medicine)</h3>
+      <h3 className="font-display font-bold text-lg text-[#2B2A33] mb-3">{t('new_medicine')}</h3>
       <form onSubmit={add} className="space-y-3.5">
         <div>
           <label className="input-label flex items-center gap-1.5">
             <Pill size={14} className="text-[#6B6880]" />
-            <span>दवाई का नाम / Medicine Name</span>
+            <span>{t('medicine_name_label')}</span>
           </label>
           <input
             type="text"
             value={name}
             onChange={e => setName(e.target.value)}
-            placeholder="जैसे: बीपी की गोली"
+            placeholder={t('medicine_name_placeholder')}
             className="input"
             required
           />
@@ -348,7 +357,7 @@ function AddReminderForm({
         <div>
           <label className="input-label flex items-center gap-1.5">
             <Clock size={14} className="text-[#6B6880]" />
-            <span>समय / Time</span>
+            <span>{t('time_label')}</span>
           </label>
           <input
             type="time"
@@ -359,7 +368,7 @@ function AddReminderForm({
         </div>
         <div className="pt-1">
           <BigButton type="submit" fullWidth disabled={adding} variant="sage">
-            {adding ? 'जोड़ रहे हैं...' : 'दवाई जोड़ें (Save)'}
+            {adding ? (isEn ? 'Saving...' : 'जोड़ रहे हैं...') : t('save_medicine')}
           </BigButton>
         </div>
       </form>

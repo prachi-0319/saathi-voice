@@ -1,11 +1,13 @@
 'use client';
 // src/components/layout/AppShell.tsx
-// New design: slim top bar + floating bottom tab bar + ambient bg + font-scale Aa toggle
+// 5-tab floating navigation: Talk, Medicine, Family, Feed, Help
+// Top bar: Tapping avatar opens Profile (with settings inside) + Aa quick scale
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ChevronLeft, Home, Mic, Pill, Users, AlertCircle, Settings } from 'lucide-react';
+import { ChevronLeft, Mic, Pill, Users, MessageSquare, AlertCircle } from 'lucide-react';
 import { useAppearance, FONT_SCALE_LABELS, FontScale } from '@/contexts/AppearanceContext';
+import { useTranslation } from '@/contexts/LanguageContext';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -20,13 +22,6 @@ interface AppShellProps {
   showAaToggle?: boolean;
 }
 
-const NAV_ITEMS = [
-  { href: '/talk',      icon: Mic,         label: 'बात करें'  },
-  { href: '/reminders', icon: Pill,        label: 'दवाई'       },
-  { href: '/family',    icon: Users,       label: 'परिवार'     },
-  { href: '/emergency', icon: AlertCircle, label: 'मदद'        },
-];
-
 const SCALE_ORDER: FontScale[] = ['normal', 'large', 'xl'];
 
 export function AppShell({
@@ -40,11 +35,22 @@ export function AppShell({
 }: AppShellProps) {
   const pathname = usePathname();
   const { fontScale, setFontScale } = useAppearance();
+  const { t } = useTranslation();
 
   function cycleScale() {
     const idx = SCALE_ORDER.indexOf(fontScale);
     setFontScale(SCALE_ORDER[(idx + 1) % SCALE_ORDER.length]);
   }
+
+  const initial = (profileName?.trim().charAt(0) || 'S').toUpperCase();
+
+  const NAV_ITEMS = [
+    { href: '/talk',      icon: Mic,           label: t('nav_talk')     },
+    { href: '/reminders', icon: Pill,          label: t('nav_medicine') },
+    { href: '/family',    icon: Users,         label: t('nav_family')   },
+    { href: '/feed',      icon: MessageSquare, label: t('nav_feed')     },
+    { href: '/emergency', icon: AlertCircle,   label: t('nav_help')     },
+  ];
 
   return (
     <div className={`app-frame ${accent}`}>
@@ -72,7 +78,7 @@ export function AppShell({
             className="font-display font-bold leading-tight truncate"
             style={{ fontSize: 'var(--t-lg)', color: 'var(--c-ink)', fontFamily: 'Nunito, system-ui, sans-serif' }}
           >
-            {title || 'Saathi'}
+            {title || t('app_title')}
           </h1>
           {profileName && (
             <p
@@ -84,8 +90,8 @@ export function AppShell({
           )}
         </div>
 
-        {/* Right: Aa toggle & Settings */}
-        <div className="flex items-center gap-1">
+        {/* Right: Aa toggle & Profile Avatar (tapping avatar opens profile) */}
+        <div className="flex items-center gap-1.5">
           {showAaToggle && (
             <button
               onClick={cycleScale}
@@ -96,12 +102,14 @@ export function AppShell({
               {FONT_SCALE_LABELS[fontScale].display}
             </button>
           )}
+
+          {/* Profile Avatar Button: Tapping opens Profile & Settings */}
           <Link
-            href="/settings"
-            className="top-bar-btn text-xs"
-            aria-label="Settings"
+            href="/profile"
+            className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#FDBA74] to-[#F472B6] text-white flex items-center justify-center font-bold text-xs shadow-sm active:scale-95 hover:scale-105 transition-all flex-shrink-0"
+            aria-label={`Open profile for ${profileName || 'user'}`}
           >
-            <Settings size={18} strokeWidth={2} />
+            {initial}
           </Link>
         </div>
       </header>
@@ -116,7 +124,7 @@ export function AppShell({
         </div>
       </main>
 
-      {/* ── Floating Bottom Nav ─────────────────────────────────── */}
+      {/* ── Floating Bottom Nav (5 Tabs: Talk, Medicine, Family, Feed, Help) ── */}
       {!hideNav && (
         <nav className="tab-bar" aria-label="Main navigation">
           <div className="tab-bar-inner">
@@ -129,8 +137,8 @@ export function AppShell({
                   className={`tab-item ${isActive ? 'active' : ''}`}
                   aria-current={isActive ? 'page' : undefined}
                 >
-                  <Icon size={22} strokeWidth={1.75} />
-                  <span>{label}</span>
+                  <Icon size={20} strokeWidth={1.75} />
+                  <span className="truncate">{label}</span>
                 </Link>
               );
             })}
@@ -152,7 +160,6 @@ function SaathiMark({ size = 32 }: { size?: number }) {
       aria-label="Saathi"
       role="img"
     >
-      {/* Warm gradient bg circle */}
       <defs>
         <radialGradient id="sm-bg" cx="50%" cy="40%" r="60%">
           <stop offset="0%" stopColor="#FDE68A" />
@@ -160,7 +167,6 @@ function SaathiMark({ size = 32 }: { size?: number }) {
         </radialGradient>
       </defs>
       <circle cx="24" cy="24" r="22" fill="url(#sm-bg)" />
-      {/* Petal ring */}
       {[0, 45, 90, 135, 180, 225, 270, 315].map((deg, i) => (
         <ellipse
           key={i}
@@ -172,12 +178,9 @@ function SaathiMark({ size = 32 }: { size?: number }) {
           transform={`rotate(${deg} ${24 + 16 * Math.cos((deg * Math.PI) / 180)} ${24 + 16 * Math.sin((deg * Math.PI) / 180)})`}
         />
       ))}
-      {/* Face */}
       <circle cx="24" cy="24" r="12" fill="white" opacity="0.9" />
-      {/* Eyes */}
       <circle cx="20.5" cy="22" r="1.6" fill="#2B2A33" />
       <circle cx="27.5" cy="22" r="1.6" fill="#2B2A33" />
-      {/* Smile */}
       <path d="M 19.5 26 Q 24 30 28.5 26" stroke="#2B2A33" strokeWidth="1.6" fill="none" strokeLinecap="round" />
     </svg>
   );

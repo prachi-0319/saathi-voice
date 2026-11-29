@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ProfileCard } from '@/components/ui/ProfileCard';
+import { useTranslation } from '@/contexts/LanguageContext';
 import Link from 'next/link';
 import { UserPlus, LogOut, Settings, HelpCircle, Loader2 } from 'lucide-react';
 
@@ -18,6 +19,7 @@ interface Profile {
 
 export default function HomePage() {
   const router = useRouter();
+  const { t, setLanguage } = useTranslation();
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [familyProfiles, setFamilyProfiles] = useState<Profile[]>([]);
   const [familyName, setFamilyName] = useState('');
@@ -49,8 +51,11 @@ export default function HomePage() {
     load();
   }, [router]);
 
-  function selectProfile(profile: Profile) {
+  async function selectProfile(profile: Profile) {
     sessionStorage.setItem('activeProfile', JSON.stringify(profile));
+    if (profile.language) {
+      await setLanguage(profile.language);
+    }
     router.push('/talk');
   }
 
@@ -109,16 +114,16 @@ export default function HomePage() {
         {/* Heading */}
         <div className="text-center pt-1 mb-7">
           <h1 className="font-display font-extrabold text-3xl text-[#2B2A33] leading-tight">
-            नमस्ते!
+            {t('namaste')}
           </h1>
           {familyName && (
             <p className="text-sm font-semibold text-[#7C3AED] mt-1">{familyName}</p>
           )}
           <p className="font-display font-bold text-2xl text-[#2B2A33] mt-2">
-            Who is talking?
+            {t('who_is_talking')}
           </p>
           <p className="text-sm text-[#6B6880] mt-0.5">
-            अपनी फोटो या नाम पर टैप करें
+            {t('tap_your_name')}
           </p>
         </div>
 

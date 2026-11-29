@@ -1,10 +1,15 @@
 'use client';
-// src/app/(app)/profile/page.tsx — User Profile & Account details
+// src/app/(app)/profile/page.tsx — Profile & Integrated Settings
+// Shows name, avatar, language picker, text size, contrast, and family role
+// Person-specific capabilities (Rule 5): Elders get calm simplicity, Kids/Caregivers get granular family controls
+
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppShell } from '@/components/layout/AppShell';
-import { BigButton } from '@/components/ui/BigButton';
-import { User, Languages, Users, LogOut, Check, ArrowRight } from 'lucide-react';
+import { useTranslation } from '@/contexts/LanguageContext';
+import { useAppearance, FontScale, FONT_SCALE_LABELS } from '@/contexts/AppearanceContext';
+import { User, Languages, Users, Type, Eye, Check, LogOut, ArrowRight, UserPlus, Link2, Shield } from 'lucide-react';
+import Link from 'next/link';
 
 interface Profile {
   id: string;
@@ -15,12 +20,24 @@ interface Profile {
   is_admin: boolean;
 }
 
+const pastelGradients = [
+  'from-[#FDBA74] to-[#F472B6]', // Peach
+  'from-[#BAE6FD] to-[#38BDF8]', // Sky
+  'from-[#86EFAC] to-[#22C55E]', // Mint
+  'from-[#C4B5FD] to-[#818CF8]', // Lavender
+  'from-[#FDE68A] to-[#F59E0B]', // Amber
+  'from-[#FBCFE8] to-[#EC4899]', // Rose
+];
+
 export default function ProfilePage() {
   const router = useRouter();
+  const { t, language, setLanguage, supportedLanguages } = useTranslation();
+  const { fontScale, setFontScale, highContrast, toggleHighContrast } = useAppearance();
+
   const [profile, setProfile] = useState<Profile | null>(null);
   const [user, setUser] = useState<any>(null);
   const [familyName, setFamilyName] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [updatingLang, setUpdatingLang] = useState(false);
 
   useEffect(() => {
     const stored = sessionStorage.getItem('activeProfile');
@@ -39,10 +56,18 @@ export default function ProfilePage() {
           }
         }
       } catch {}
-      setLoading(false);
     }
     fetchMe();
   }, [router]);
+
+  async function handleLanguageChange(newLang: string) {
+    setUpdatingLang(true);
+    await setLanguage(newLang);
+    if (profile) {
+      setProfile({ ...profile, language: newLang });
+    }
+    setUpdatingLang(false);
+  }
 
   async function logout() {
     await fetch('/api/auth/me', { method: 'DELETE' });
@@ -52,88 +77,238 @@ export default function ProfilePage() {
 
   if (!profile) return null;
 
-  const initial = profile.name.trim().charAt(0).toUpperCase() || 'U';
+  const initial = (profile.name.trim().charAt(0) || 'U').toUpperCase();
+  const charCode = (profile.name.charCodeAt(0) || 65) + (profile.name.charCodeAt(1) || 0);
+  const avatarGrad = pastelGradients[charCode % pastelGradients.length];
+
+  // Role categorization (Rule 5)
+  const isElder = profile.role === 'grandparent' || profile.role === 'parent';
+  const isCaregiver = profile.role === 'child' || profile.is_admin || !isElder;
+
+  const getRoleDisplay = (r: string) => {
+    switch (r) {
+      case 'grandparent': return t('role_grandparent');
+      case 'parent': return t('role_parent');
+      case 'child': return t('role_child');
+      default: return t('role_other');
+    }
+  };
+
+  const scaleOptions: { scale: FontScale; label: string; desc: string }[] = [
+    { scale: 'normal', label: t('size_normal'), desc: '16px • Elegant default' },
+    { scale: 'large',  label: t('size_large'),  desc: '19px • Easy reading' },
+    { scale: 'xl',     label: t('size_xl'),     desc: '22px • Maximum clarity' },
+  ];
 
   return (
-    <AppShell profileName={profile.name} onBack={() => router.push('/home')} title="Profile" accent="accent-butter">
+    <AppShell profileName={profile.name} onBack={() => router.push('/talk')} title={t('profile_title')} accent="accent-butter">
       <div className="space-y-4 pb-12">
-        {/* Profile Header Card */}
+        {/* Profile Card Header */}
         <div className="s-card p-6 text-center">
-          <div className="w-20 h-20 rounded-full bg-gradient-to-tr from-[#FDE68A] to-[#FDBA74] text-white text-3xl font-bold flex items-center justify-center mx-auto mb-3 shadow-[0_4px_16px_rgba(253,186,116,0.3)]">
+          <div className={`w-20 h-20 rounded-full bg-gradient-to-tr ${avatarGrad} text-white text-3xl font-extrabold flex items-center justify-center mx-auto mb-3 shadow-[0_6px_20px_rgba(0,0,0,0.1)]`}>
             {initial}
           </div>
           <h2 className="font-display font-extrabold text-2xl text-[#2B2A33]">
             {profile.name} जी
           </h2>
-          <p className="text-xs font-semibold text-[#6B6880] mt-0.5 uppercase tracking-wider">
-            {profile.role || 'Family Member'}
-          </p>
+          <div className="flex items-center justify-center gap-1.5 mt-1">
+            <span className="text-xs font-bold text-[#92400E] bg-[#FFFBEB] px-3 py-0.5 rounded-full">
+              {getRoleDisplay(profile.role)}
+            </span>
+            {familyName && (
+              <span className="text-xs font-medium text-[#6B6880]">
+                • {familyName}
+              </span>
+            )}
+          </div>
 
-          <div className="mt-4 pt-4 border-t border-amber-100/60 flex items-center justify-center gap-2">
+          <div className="mt-4 pt-4 border-t border-amber-100/60 flex items-center justify-center">
             <button
               onClick={() => router.push('/home')}
-              className="text-xs font-bold text-[#7C3AED] px-3 py-1.5 rounded-full bg-purple-50 hover:bg-purple-100 transition-colors flex items-center gap-1"
+              className="text-xs font-bold text-[#7C3AED] px-4 py-2 rounded-full bg-purple-50 hover:bg-purple-100 transition-colors flex items-center gap-1.5 active:scale-95"
             >
-              <span>Switch Profile</span>
-              <ArrowRight size={14} />
+              <Users size={14} />
+              <span>{t('switch_profile')}</span>
+              <ArrowRight size={13} />
             </button>
           </div>
         </div>
 
-        {/* Account Details Card */}
-        <div className="s-card p-5 space-y-3.5">
-          <h3 className="font-display font-bold text-base text-[#2B2A33]">
-            खाते की जानकारी (Details)
-          </h3>
-
-          <div className="flex items-center justify-between py-2 border-b border-gray-100">
-            <div className="flex items-center gap-2.5">
-              <Languages size={18} className="text-[#6B6880]" />
-              <span className="text-sm font-medium text-[#2B2A33]">प्राथमिक भाषा (Language)</span>
+        {/* 1. Language Picker (Per-profile voice & UI language) */}
+        <div className="s-card p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-full bg-purple-50 text-[#7C3AED] flex items-center justify-center">
+              <Languages size={18} />
             </div>
-            <span className="text-xs font-bold text-[#7C3AED] bg-purple-50 px-2.5 py-1 rounded-full">
-              {profile.language === 'en-IN' ? 'English' : 'हिंदी (Hindi)'}
-            </span>
+            <div>
+              <h3 className="font-display font-bold text-base text-[#2B2A33]">
+                {t('language_setting')}
+              </h3>
+              <p className="text-[11px] text-[#6B6880]">
+                {t('language_setting_sub')}
+              </p>
+            </div>
           </div>
 
-          <div className="flex items-center justify-between py-2 border-b border-gray-100">
-            <div className="flex items-center gap-2.5">
-              <Users size={18} className="text-[#6B6880]" />
-              <span className="text-sm font-medium text-[#2B2A33]">परिवार (Family)</span>
-            </div>
-            <span className="text-xs font-bold text-[#EA8A3A] bg-orange-50 px-2.5 py-1 rounded-full">
-              {familyName || 'Not Linked'}
-            </span>
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            {supportedLanguages.map(l => {
+              const isSelected = language === l.code;
+              return (
+                <button
+                  key={l.code}
+                  onClick={() => handleLanguageChange(l.code)}
+                  disabled={updatingLang}
+                  className={`
+                    p-2.5 rounded-2xl flex items-center justify-between text-left transition-all min-h-[48px]
+                    ${isSelected
+                      ? 'bg-[#7C3AED] text-white shadow-sm font-bold ring-2 ring-purple-300'
+                      : 'bg-white/80 hover:bg-white text-[#2B2A33]'
+                    }
+                  `}
+                >
+                  <div className="min-w-0 pr-1">
+                    <p className="text-sm font-bold truncate leading-tight">{l.nativeName}</p>
+                    <p className={`text-[10px] truncate mt-0.5 ${isSelected ? 'text-purple-100' : 'text-[#6B6880]'}`}>
+                      {l.name}
+                    </p>
+                  </div>
+                  {isSelected && <Check size={16} strokeWidth={3} className="flex-shrink-0" />}
+                </button>
+              );
+            })}
           </div>
-
-          {user && (
-            <div className="flex items-center justify-between py-2">
-              <div className="flex items-center gap-2.5">
-                <User size={18} className="text-[#6B6880]" />
-                <span className="text-sm font-medium text-[#2B2A33]">खाता ईमेल (Email)</span>
-              </div>
-              <span className="text-xs font-semibold text-[#6B6880] truncate max-w-[150px]">
-                {user.email}
-              </span>
-            </div>
-          )}
         </div>
 
-        {/* Actions */}
-        <div className="s-card p-4 space-y-2">
-          <button
-            onClick={() => router.push('/settings')}
-            className="w-full btn btn-ghost justify-center"
-          >
-            Settings & Text Sizing
-          </button>
+        {/* 2. Text Size Setting */}
+        <div className="s-card p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-full bg-sky-50 text-[#0284C7] flex items-center justify-center">
+              <Type size={18} />
+            </div>
+            <div>
+              <h3 className="font-display font-bold text-base text-[#2B2A33]">
+                {t('text_size_title')}
+              </h3>
+              <p className="text-[11px] text-[#6B6880]">
+                {t('text_size_sub')}
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-1.5 pt-1">
+            {scaleOptions.map(opt => (
+              <button
+                key={opt.scale}
+                onClick={() => setFontScale(opt.scale)}
+                className={`
+                  w-full p-3 rounded-2xl flex items-center justify-between text-left transition-all min-h-[50px]
+                  ${fontScale === opt.scale
+                    ? 'bg-[#E0F2FE] text-[#0369A1] font-bold shadow-sm ring-2 ring-[#38BDF8]'
+                    : 'bg-white/80 hover:bg-white text-[#2B2A33]'
+                  }
+                `}
+              >
+                <div>
+                  <p className="text-sm font-bold leading-tight">{opt.label}</p>
+                  <p className="text-[10px] text-[#6B6880] mt-0.5">{opt.desc}</p>
+                </div>
+                {fontScale === opt.scale && (
+                  <span className="w-5 h-5 rounded-full bg-[#0284C7] text-white flex items-center justify-center">
+                    <Check size={13} strokeWidth={3} />
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* 3. High Contrast Mode Toggle */}
+        <div className="s-card p-4 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-full bg-purple-50 text-[#7C3AED] flex items-center justify-center">
+              <Eye size={18} />
+            </div>
+            <div>
+              <h4 className="font-display font-bold text-sm text-[#2B2A33]">
+                {t('contrast_title')}
+              </h4>
+              <p className="text-[11px] text-[#6B6880]">
+                {t('contrast_sub')}
+              </p>
+            </div>
+          </div>
 
           <button
+            onClick={toggleHighContrast}
+            role="switch"
+            aria-checked={highContrast}
+            className={`
+              w-12 h-7 rounded-full transition-colors relative flex items-center p-1
+              ${highContrast ? 'bg-[#7C3AED]' : 'bg-gray-200'}
+            `}
+          >
+            <span
+              className={`
+                w-5 h-5 rounded-full bg-white shadow-md transform transition-transform
+                ${highContrast ? 'translate-x-5' : 'translate-x-0'}
+              `}
+            />
+          </button>
+        </div>
+
+        {/* 4. Caregiver Controls (Only for Kid / Admin profiles - Rule 5) */}
+        {isCaregiver && (
+          <div className="s-card p-5 space-y-3">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-full bg-amber-50 text-[#D97706] flex items-center justify-center">
+                <Shield size={18} />
+              </div>
+              <h3 className="font-display font-bold text-base text-[#2B2A33]">
+                {t('caregiver_controls')}
+              </h3>
+            </div>
+
+            <div className="space-y-2 pt-1">
+              <Link
+                href="/family/add-member"
+                className="w-full p-3 rounded-2xl bg-white hover:bg-orange-50 text-[#2B2A33] font-bold text-sm flex items-center justify-between shadow-sm transition-all"
+              >
+                <span className="flex items-center gap-2">
+                  <UserPlus size={16} className="text-[#EA8A3A]" />
+                  <span>{t('add_member_btn')}</span>
+                </span>
+                <span className="text-xs text-[#EA8A3A]">→</span>
+              </Link>
+
+              <Link
+                href="/family"
+                className="w-full p-3 rounded-2xl bg-white hover:bg-orange-50 text-[#2B2A33] font-bold text-sm flex items-center justify-between shadow-sm transition-all"
+              >
+                <span className="flex items-center gap-2">
+                  <Link2 size={16} className="text-[#EA8A3A]" />
+                  <span>{t('invite_members_section')}</span>
+                </span>
+                <span className="text-xs text-[#EA8A3A]">→</span>
+              </Link>
+
+              {user && (
+                <div className="p-3 rounded-xl bg-gray-50/70 text-xs text-[#6B6880] flex items-center justify-between">
+                  <span>खाता ईमेल (Email)</span>
+                  <span className="font-semibold text-[#2B2A33]">{user.email}</span>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Log Out button */}
+        <div className="pt-2">
+          <button
             onClick={logout}
-            className="w-full btn btn-coral justify-center flex items-center gap-1.5"
+            className="w-full btn btn-ghost text-red-600 hover:text-red-700 hover:bg-red-50 justify-center flex items-center gap-2"
           >
             <LogOut size={16} />
-            <span>Log Out (खाते से बाहर निकलें)</span>
+            <span>{t('logout')}</span>
           </button>
         </div>
       </div>

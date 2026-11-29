@@ -2,6 +2,7 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { AppearanceProvider } from '@/contexts/AppearanceContext';
+import { LanguageProvider } from '@/contexts/LanguageContext';
 
 export const metadata: Metadata = {
   title: 'Saathi – Your voice companion',
@@ -30,7 +31,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <AppearanceProvider>
-          {children}
+          <LanguageProvider>
+            {children}
+          </LanguageProvider>
         </AppearanceProvider>
       </body>
     </html>

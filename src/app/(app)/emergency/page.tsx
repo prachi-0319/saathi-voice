@@ -4,18 +4,23 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppShell } from '@/components/layout/AppShell';
 import { useVoice } from '@/components/voice/useVoice';
+import { useTranslation } from '@/contexts/LanguageContext';
 import { BigButton } from '@/components/ui/BigButton';
 import { AlertCircle, ArrowLeft, Heart, CheckCircle2, ShieldAlert } from 'lucide-react';
 
 export default function EmergencyPage() {
   const router = useRouter();
+  const { t, language } = useTranslation();
   const [profile, setProfile] = useState<any>(null);
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [holdProgress, setHoldProgress] = useState(0); // 0 to 100
   const holdIntervalRef = useRef<any>(null);
 
-  const { speak } = useVoice({ language: profile?.language || 'hi-IN' });
+  const activeLang = profile?.language || language || 'hi-IN';
+  const isEnglish = activeLang.startsWith('en');
+
+  const { speak } = useVoice({ language: activeLang });
 
   useEffect(() => {
     const stored = sessionStorage.getItem('activeProfile');
@@ -24,20 +29,20 @@ export default function EmergencyPage() {
     setProfile(p);
 
     const timer = setTimeout(() => {
-      const msg = p?.language === 'hi-IN'
-        ? 'इमरजेंसी सहायता। बटन 2 सेकंड दबाकर रखें, परिवार को तुरंत सूचना जाएगी।'
-        : 'Emergency help. Press and hold the button for 2 seconds to alert your family.';
+      const msg = isEnglish
+        ? 'Emergency help. Press and hold the button for 2 seconds to alert your family.'
+        : 'इमरजेंसी सहायता। बटन 2 सेकंड दबाकर रखें, परिवार को तुरंत सूचना जाएगी।';
       speak(msg);
     }, 400);
 
     return () => clearTimeout(timer);
-  }, [router]);
+  }, [router, isEnglish]);
 
   async function triggerEmergency() {
     if (!profile?.family_id) {
-      const msg = profile?.language === 'hi-IN'
-        ? 'आप किसी परिवार से नहीं जुड़े हैं जी। पहले परिवार से जुड़ें।'
-        : 'You are not linked to a family yet.';
+      const msg = isEnglish
+        ? 'You are not linked to a family yet.'
+        : 'आप किसी परिवार से नहीं जुड़े हैं जी। पहले परिवार से जुड़ें।';
       speak(msg);
       return;
     }
@@ -49,12 +54,12 @@ export default function EmergencyPage() {
         body: JSON.stringify({ profileId: profile.id, familyId: profile.family_id }),
       });
       setSent(true);
-      const alertReply = profile?.language === 'hi-IN'
-        ? 'इमरजेंसी अलर्ट भेज दिया गया है! आपका परिवार तुरंत सूचना पा चुका है। हिम्मत रखिए जी।'
-        : 'Emergency alert sent! Your family has been notified.';
+      const alertReply = isEnglish
+        ? 'Emergency alert sent! Your family has been notified.'
+        : 'इमरजेंसी अलर्ट भेज दिया गया है! आपका परिवार तुरंत सूचना पा चुका है। हिम्मत रखिए जी।';
       speak(alertReply);
     } catch {
-      speak('Alert could not be sent. Please call your family directly.');
+      speak(isEnglish ? 'Alert could not be sent. Please call your family directly.' : 'अलर्ट नहीं जा पाया। परिवार को सीधे फ़ोन करें।');
     } finally {
       setSending(false);
       setHoldProgress(0);
@@ -94,7 +99,7 @@ export default function EmergencyPage() {
   if (!profile) return null;
 
   return (
-    <AppShell profileName={profile.name} onBack={() => router.push('/talk')} title="Emergency Help" accent="accent-coral">
+    <AppShell profileName={profile.name} onBack={() => router.push('/talk')} title={t('emergency_title')} accent="accent-coral">
       <div className="flex flex-col items-center justify-between min-h-[calc(100vh-175px)] text-center px-2 py-4">
         {sent ? (
           <div className="w-full max-w-sm mx-auto my-auto s-card p-6 sm:p-8 space-y-4 animate-in fade-in zoom-in duration-200">
@@ -104,18 +109,17 @@ export default function EmergencyPage() {
             </div>
 
             <h2 className="font-display font-black text-2xl text-[#166534] leading-tight">
-              Alert भेज दिया!
+              {t('emergency_sent_title')}
             </h2>
             <p className="text-base text-[#2B2A33] leading-relaxed">
-              आपके परिवार को तुरंत सूचना मिल गई है।<br />
-              वे आपसे संपर्क कर रहे हैं। धीरज रखिए।
+              {t('emergency_sent_sub')}
             </p>
             <p className="text-xs text-[#6B6880]">
               Alert timestamp logged to family feed.
             </p>
             <div className="pt-2">
               <BigButton onClick={() => router.push('/talk')} fullWidth variant="sage">
-                वापस जाएं (Go Home)
+                {t('go_home')}
               </BigButton>
             </div>
           </div>
@@ -127,10 +131,10 @@ export default function EmergencyPage() {
                 <ShieldAlert size={28} />
               </div>
               <h1 className="font-display font-extrabold text-2xl text-[#DC2626]">
-                इमरजेंसी मदद
+                {t('emergency_title')}
               </h1>
               <p className="text-xs text-[#2B2A33] mt-1 leading-snug font-medium">
-                बटन को 2 सेकंड दबाए रखें • परिवार को तुरंत सूचना जाएगी
+                {t('emergency_guidance')}
               </p>
             </div>
 
@@ -184,7 +188,7 @@ export default function EmergencyPage() {
               >
                 <AlertCircle size={36} strokeWidth={2.5} />
                 <span className="font-display font-black text-sm tracking-wider uppercase">
-                  {sending ? 'भेज रहे हैं...' : holdProgress > 0 ? 'दबाए रखें...' : 'HOLD FOR SOS'}
+                  {sending ? (isEnglish ? 'Sending...' : 'भेज रहे हैं...') : holdProgress > 0 ? t('holding') : t('hold_sos')}
                 </span>
               </button>
             </div>
@@ -196,7 +200,7 @@ export default function EmergencyPage() {
                 className="btn btn-ghost w-full flex items-center justify-center gap-1.5"
               >
                 <ArrowLeft size={16} />
-                <span>गलती से खुल गया? वापस जाएं (Cancel)</span>
+                <span>{t('cancel_btn')}</span>
               </button>
             </div>
           </div>

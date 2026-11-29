@@ -3,14 +3,16 @@
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Users, User, ChevronRight } from 'lucide-react';
+import { Users, User, ChevronRight, Globe } from 'lucide-react';
 import { useAppearance, FONT_SCALE_LABELS, FontScale } from '@/contexts/AppearanceContext';
+import { useTranslation } from '@/contexts/LanguageContext';
 
 const SCALE_ORDER: FontScale[] = ['normal', 'large', 'xl'];
 
 export default function WelcomePage() {
   const router = useRouter();
   const { fontScale, setFontScale } = useAppearance();
+  const { language, setLanguage, supportedLanguages, t } = useTranslation();
 
   useEffect(() => {
     fetch('/api/auth/me')
@@ -32,8 +34,27 @@ export default function WelcomePage() {
       {/* Ambient bg */}
       <div className="ambient-bg" aria-hidden />
 
-      {/* Aa toggle — top right */}
-      <div className="relative z-10 w-full flex justify-end px-4 pt-5 pb-0">
+      {/* Top Header: Language Picker + Aa toggle */}
+      <div className="relative z-10 w-full flex items-center justify-between px-5 pt-5 pb-0">
+        {/* Language selector pills */}
+        <div className="flex items-center gap-1 p-1 rounded-full bg-white/70 backdrop-blur-md shadow-sm border border-black/5">
+          <Globe size={13} className="text-[#6B6880] ml-1.5 mr-0.5" />
+          {supportedLanguages.slice(0, 3).map(lang => (
+            <button
+              key={lang.code}
+              onClick={() => setLanguage(lang.code)}
+              className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all ${
+                language === lang.code
+                  ? 'bg-[#E0E7FF] text-[#4338CA] shadow-xs'
+                  : 'text-[#6B6880] hover:text-[#2B2A33]'
+              }`}
+            >
+              {lang.nativeName}
+            </button>
+          ))}
+        </div>
+
+        {/* Aa font size toggle */}
         <button
           onClick={cycleScale}
           className="btn-ghost btn-sm"
@@ -45,7 +66,7 @@ export default function WelcomePage() {
       </div>
 
       {/* Hero */}
-      <div className="relative z-10 flex flex-col items-center text-center px-6 pt-8 pb-6">
+      <div className="relative z-10 flex flex-col items-center text-center px-6 pt-7 pb-6">
         <SaathiLogoLarge />
         <h1
           className="mt-5 font-display font-black"
@@ -57,7 +78,7 @@ export default function WelcomePage() {
           className="mt-2 font-semibold"
           style={{ fontSize: 'var(--t-lg)', color: 'var(--c-muted)' }}
         >
-          Your voice companion
+          {t('tagline')}
         </p>
         <p
           className="mt-1"

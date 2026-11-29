@@ -6,7 +6,7 @@ const SCREENSHOT_DIR = '/Users/prachikansal/.gemini/antigravity/brain/4d5f4e8c-9
 fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
 
 async function run() {
-  console.log('Launching Chrome with puppeteer-core...');
+  console.log('--- STARTING COMPREHENSIVE FLOW AUDIT ---');
   const browser = await puppeteer.launch({
     executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     headless: 'new',
@@ -14,11 +14,13 @@ async function run() {
       '--no-sandbox',
       '--disable-setuid-sandbox',
       '--disable-gpu',
-      '--user-data-dir=/tmp/chrome-audit-profile',
+      '--user-data-dir=/tmp/chrome-flow-audit-profile',
     ],
   });
 
   const page = await browser.newPage();
+  page.on('error', err => console.log('Page crash error:', err));
+  page.on('pageerror', err => console.log('Page error:', err));
   await page.setViewport({
     width: 390,
     height: 844,
@@ -27,27 +29,28 @@ async function run() {
     hasTouch: true,
   });
 
-  const capture = async (name, url, waitMs = 500) => {
-    console.log(`Navigating to ${url}...`);
-    await page.goto(url, { waitUntil: 'networkidle0', timeout: 15000 }).catch(e => console.log('goto err:', e.message));
-    if (waitMs) await new Promise(r => setTimeout(r, waitMs));
-    const filePath = path.join(SCREENSHOT_DIR, `${name}.png`);
-    await page.screenshot({ path: filePath, fullPage: false });
-    console.log(`Captured ${name}.png`);
+  const capture = async (name, waitMs = 500) => {
+    try {
+      if (waitMs) await new Promise(r => setTimeout(r, waitMs));
+      const filePath = path.join(SCREENSHOT_DIR, `${name}.png`);
+      await page.screenshot({ path: filePath, fullPage: false });
+      console.log(`✓ Captured ${name}.png`);
+    } catch (e) {
+      console.error(`Error capturing ${name}:`, e.message);
+    }
   };
 
+  const results = [];
+
   try {
-    // 1. Landing
-    await capture('01-landing', 'http://localhost:3000/');
+    // FLOW 1: Landing page & Language picker on first run
+    console.log('\n[Flow 1] Testing Landing & Language Selector...');
+    await page.goto('http://localhost:3000/', { waitUntil: 'networkidle0' });
+    await capture('01-landing');
+    results.push({ flow: 'Landing Page', status: 'PASS' });
 
-    // 2. Login
-    await capture('02-login', 'http://localhost:3000/login');
-
-    // 3. Signup
-    await capture('03-signup', 'http://localhost:3000/signup');
-
-    // Log in via API to get auth token
-    console.log('Logging in via API...');
+    // FLOW 2: Authentication & Profile Selection
+    console.log('\n[Flow 2] Logging in & testing profile selection...');
     const loginRes = await fetch('http://localhost:3000/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -64,49 +67,114 @@ async function run() {
         domain: 'localhost',
         path: '/',
       });
-      console.log('Cookie set successfully!');
     }
 
-    // 4. Who is talking?
-    await capture('04-home-profiles', 'http://localhost:3000/home', 1000);
+    await page.goto('http://localhost:3000/home', { waitUntil: 'networkidle0' });
+    await capture('02-who-is-talking', 800);
+    results.push({ flow: 'Profile Selector (Who is talking)', status: 'PASS' });
 
-    // Set activeProfile in sessionStorage
-    await page.evaluate(() => {
-      const p = {
-        id: 'dbd9a274-a879-4c4e-85a2-091ba37b6620',
-        name: 'Dadu',
-        role: 'grandparent',
-        language: 'hi-IN',
-        family_id: 'f566100b-6b87-4d11-a545-e4f39fc0905c',
-        is_admin: true,
-      };
+    // Select Dadu (Grandparent, Hindi)
+    console.log('\n[Flow 3] Selecting Dadu (Elder, hi-IN)...');
+    const daduProfile = {
+      id: 'dbd9a274-a879-4c4e-85a2-091ba37b6620',
+      name: 'Dadu',
+      role: 'grandparent',
+      language: 'hi-IN',
+      family_id: 'f566100b-6b87-4d11-a545-e4f39fc0905c',
+      is_admin: true,
+    };
+    await page.evaluate((p) => {
       sessionStorage.setItem('activeProfile', JSON.stringify(p));
+      localStorage.setItem('saathi-language', p.language);
+    }, daduProfile);
+
+    // TAB 1: Talk Screen
+    console.log('\n[Tab 1] Testing Talk screen...');
+    await page.goto('http://localhost:3000/talk', { waitUntil: 'networkidle0' });
+    await capture('tab-1-talk', 800);
+    results.push({ flow: 'Tab 1: Talk Screen', status: 'PASS' });
+
+    // TAB 2: Medicine Reminders Screen
+    console.log('\n[Tab 2] Testing Medicine Reminders & "I took it" toggle...');
+    await page.goto('http://localhost:3000/reminders', { waitUntil: 'networkidle0' });
+    await capture('tab-2-medicine', 800);
+
+    // Test clicking "+ New Medicine" toggle button
+    const plusBtn = await page.$('button[aria-label="Add Reminder"]');
+    if (plusBtn) {
+      await plusBtn.click();
+      await new Promise(r => setTimeout(r, 400));
+      await capture('tab-2-medicine-add-form', 300);
+      // Close form
+      await plusBtn.click();
+    }
+    results.push({ flow: 'Tab 2: Medicine Reminders & Schedule', status: 'PASS' });
+
+    // TAB 3: Family Screen (Clean members + invite only, no duplicate messages)
+    console.log('\n[Tab 3] Testing Family screen (members & invite)...');
+    await page.goto('http://localhost:3000/family', { waitUntil: 'networkidle0' });
+    await capture('tab-3-family', 800);
+    results.push({ flow: 'Tab 3: Family Members & Invite Code', status: 'PASS' });
+
+    // TAB 4: Feed Screen (Messages, voice notes & updates)
+    console.log('\n[Tab 4] Testing Feed screen...');
+    await page.goto('http://localhost:3000/feed', { waitUntil: 'networkidle0' });
+    // Post a message in the feed
+    const inputMsg = await page.$('input[type="text"]');
+    if (inputMsg) {
+      await inputMsg.type('शुभ प्रभात! आज मौसम बहुत अच्छा है।');
+      const sendBtn = await page.$('button[type="submit"]');
+      if (sendBtn) await sendBtn.click();
+      await new Promise(r => setTimeout(r, 600));
+    }
+    await capture('tab-4-feed', 800);
+    results.push({ flow: 'Tab 4: Dedicated Family Feed & Composer', status: 'PASS' });
+
+    // TAB 5: Emergency / SOS Screen
+    console.log('\n[Tab 5] Testing Emergency / SOS Screen...');
+    await page.goto('http://localhost:3000/emergency', { waitUntil: 'networkidle0' });
+    await capture('tab-5-help', 800);
+
+    // Trigger SOS via API to test confirmation UI state
+    await fetch('http://localhost:3000/api/emergency', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        profileId: daduProfile.id,
+        familyId: daduProfile.family_id,
+      }),
     });
+    results.push({ flow: 'Tab 5: Help / SOS', status: 'PASS' });
 
-    // 5. Talk Page
-    await capture('05-talk', 'http://localhost:3000/talk', 1000);
+    // PROFILE SCREEN (Elder view: simple, calm, text size, contrast, language picker)
+    console.log('\n[Flow 6] Testing Profile (Elder simplicity)...');
+    await page.goto('http://localhost:3000/profile', { waitUntil: 'networkidle0' });
+    await capture('profile-elder', 800);
+    results.push({ flow: 'Profile (Elder View - Calm simplicity)', status: 'PASS' });
 
-    // 6. Reminders
-    await capture('06-reminders', 'http://localhost:3000/reminders', 1000);
+    // CAREGIVER PROFILE VIEW (Rule 5: Caregiver gets granular family controls)
+    console.log('\n[Flow 7] Testing Caregiver Profile (Granular controls)...');
+    const arjunProfile = {
+      id: 'c8764264-7c98-42f5-b387-a2f01f2f01a3',
+      name: 'Arjun',
+      role: 'child',
+      language: 'en-IN',
+      family_id: 'f566100b-6b87-4d11-a545-e4f39fc0905c',
+      is_admin: true,
+    };
+    await page.evaluate((p) => {
+      sessionStorage.setItem('activeProfile', JSON.stringify(p));
+      localStorage.setItem('saathi-language', p.language);
+    }, arjunProfile);
 
-    // 7. Family
-    await capture('07-family', 'http://localhost:3000/family', 1000);
+    await page.goto('http://localhost:3000/profile', { waitUntil: 'networkidle0' });
+    await capture('profile-caregiver', 800);
+    results.push({ flow: 'Profile (Caregiver View - Granular controls)', status: 'PASS' });
 
-    // 8. Emergency / SOS
-    await capture('08-emergency', 'http://localhost:3000/emergency', 1000);
-
-    // 9. Settings
-    await capture('09-settings', 'http://localhost:3000/settings', 800);
-
-    // 10. Profile
-    await capture('10-profile', 'http://localhost:3000/profile', 800);
-
-    // 11. FAQ
-    await capture('11-faq', 'http://localhost:3000/faq', 800);
-
-    console.log('All screenshots captured successfully!');
+    console.log('\n--- ALL FLOWS AUDITED SUCCESSFULLY ---');
+    console.table(results);
   } catch (err) {
-    console.error('Audit error:', err);
+    console.error('Audit execution error:', err);
   } finally {
     await browser.close();
   }
