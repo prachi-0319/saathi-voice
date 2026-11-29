@@ -7,6 +7,7 @@ import { MicButton } from '@/components/voice/MicButton';
 import { ResponseCard } from '@/components/voice/ResponseCard';
 import { AppShell } from '@/components/layout/AppShell';
 import { parseIntent } from '@/lib/intent';
+import { Pill, Users, AlertCircle, ChevronRight, Mic } from 'lucide-react';
 
 interface Profile {
   id: string;
@@ -215,33 +216,33 @@ export default function TalkPage() {
   if (!profile) return null;
 
   return (
-    <AppShell profileName={profile.name} onBack={() => router.push('/home')} title="Saathi">
-      <div className="flex flex-col items-center justify-between min-h-[calc(100vh-160px)] pb-2">
+    <AppShell profileName={profile.name} onBack={() => router.push('/home')} title="Saathi" accent="accent-lavender">
+      <div className="flex flex-col items-center justify-between min-h-[calc(100vh-175px)] pb-2">
         {/* Top: Notice & "Tap and speak" */}
-        <div className="w-full text-center pt-1">
+        <div className="w-full text-center pt-1 mb-2">
           {/* Keyless Mode Friendly Notice */}
           {isNoKeyMode && (
-            <div className="mb-2 p-2.5 rounded-2xl bg-saathi-warm/80 border border-saathi-warmDark text-saathi-muted text-xs sm:text-sm font-semibold flex items-center justify-center gap-2">
-              <span>🎙️</span>
-              <span>ब्राउज़र वॉइस मोड (Browser speech mode active • No keys required)</span>
+            <div className="mb-2 p-2 rounded-full bg-[#FFFBEB] text-[#92400E] text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm">
+              <Mic size={14} />
+              <span>Browser Speech Mode (No keys required)</span>
             </div>
           )}
 
-          <p className="text-2xl sm:text-3xl font-extrabold text-saathi-text tracking-wide">
+          <p className="font-display font-extrabold text-2xl sm:text-3xl text-[#2B2A33] tracking-tight">
             Tap and speak
           </p>
-          <p className="text-base sm:text-lg text-saathi-muted font-medium mt-0.5">
+          <p className="text-xs sm:text-sm text-[#6B6880] font-medium mt-0.5">
             माइक दबाएं और बोलें
           </p>
         </div>
 
-        {/* Center: Giant Microphone Button & Response */}
-        <div className="my-auto w-full flex flex-col items-center">
+        {/* Center: Giant Microphone Button & Spoken Response */}
+        <div className="my-auto w-full flex flex-col items-center py-2">
           <MicButton state={state} onToggle={toggleListening} size="giant" />
 
-          {/* Response card when active */}
+          {/* Response bubble when speaking/processing/transcribing */}
           {(response || currentTranscript || state !== 'idle') && (
-            <div className="w-full max-w-sm px-1">
+            <div className="w-full max-w-sm px-1 mt-7">
               <ResponseCard
                 text={response}
                 transcript={currentTranscript}
@@ -253,65 +254,68 @@ export default function TalkPage() {
         </div>
 
         {/* Bottom: 3 Big Icon Buttons under the mic */}
-        <div className="w-full max-w-sm space-y-3 pt-3">
+        <div className="w-full max-w-sm space-y-2.5 pt-3">
+          {/* Medicine Button (Sage) */}
           <button
             onClick={() => router.push('/reminders')}
-            className="w-full p-4 rounded-3xl bg-saathi-successSoft border border-saathi-success/20 shadow-gentle-card flex items-center justify-between active:scale-[0.98] transition-all min-h-[60px]"
+            className="w-full p-3.5 rounded-[22px] bg-[#F0FDF4] hover:bg-[#DCFCE7] shadow-[0_2px_12px_rgba(34,197,94,0.08)] flex items-center justify-between active:scale-[0.98] transition-all min-h-[58px]"
           >
-            <div className="flex items-center gap-3.5">
-              <span className="w-12 h-12 rounded-2xl bg-white shadow-sm flex items-center justify-center text-2xl flex-shrink-0">
-                💊
-              </span>
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-2xl bg-white shadow-sm flex items-center justify-center text-[#16A34A] flex-shrink-0">
+                <Pill size={22} strokeWidth={2} />
+              </div>
               <div className="text-left">
-                <span className="text-xl font-bold text-saathi-text block leading-tight">
+                <span className="font-display font-bold text-lg text-[#2B2A33] block leading-tight">
                   दवाई (Medicine)
                 </span>
-                <span className="text-sm text-saathi-muted font-medium">
+                <span className="text-xs text-[#6B6880] font-medium">
                   Reminders & Log
                 </span>
               </div>
             </div>
-            <span className="text-saathi-success text-2xl font-bold">→</span>
+            <ChevronRight size={20} className="text-[#16A34A]" strokeWidth={2.5} />
           </button>
 
+          {/* Family Button (Peach) */}
           <button
             onClick={() => router.push('/family')}
-            className="w-full p-4 rounded-3xl bg-saathi-secondarySoft border border-saathi-secondary/20 shadow-gentle-card flex items-center justify-between active:scale-[0.98] transition-all min-h-[60px]"
+            className="w-full p-3.5 rounded-[22px] bg-[#FFF5EC] hover:bg-[#FED7AA]/40 shadow-[0_2px_12px_rgba(253,186,116,0.1)] flex items-center justify-between active:scale-[0.98] transition-all min-h-[58px]"
           >
-            <div className="flex items-center gap-3.5">
-              <span className="w-12 h-12 rounded-2xl bg-white shadow-sm flex items-center justify-center text-2xl flex-shrink-0">
-                👥
-              </span>
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-2xl bg-white shadow-sm flex items-center justify-center text-[#EA8A3A] flex-shrink-0">
+                <Users size={22} strokeWidth={2} />
+              </div>
               <div className="text-left">
-                <span className="text-xl font-bold text-saathi-text block leading-tight">
+                <span className="font-display font-bold text-lg text-[#2B2A33] block leading-tight">
                   परिवार (Family)
                 </span>
-                <span className="text-sm text-saathi-muted font-medium">
+                <span className="text-xs text-[#6B6880] font-medium">
                   Messages & Updates
                 </span>
               </div>
             </div>
-            <span className="text-saathi-secondary text-2xl font-bold">→</span>
+            <ChevronRight size={20} className="text-[#EA8A3A]" strokeWidth={2.5} />
           </button>
 
+          {/* Help/Emergency Button (Coral) */}
           <button
             onClick={() => router.push('/emergency')}
-            className="w-full p-4 rounded-3xl bg-saathi-dangerSoft border border-saathi-danger/20 shadow-gentle-card flex items-center justify-between active:scale-[0.98] transition-all min-h-[60px]"
+            className="w-full p-3.5 rounded-[22px] bg-[#FFF1F2] hover:bg-[#FFE4E6] shadow-[0_2px_12px_rgba(239,68,68,0.08)] flex items-center justify-between active:scale-[0.98] transition-all min-h-[58px]"
           >
-            <div className="flex items-center gap-3.5">
-              <span className="w-12 h-12 rounded-2xl bg-white shadow-sm flex items-center justify-center text-2xl flex-shrink-0">
-                🆘
-              </span>
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-2xl bg-white shadow-sm flex items-center justify-center text-[#DC2626] flex-shrink-0">
+                <AlertCircle size={22} strokeWidth={2} />
+              </div>
               <div className="text-left">
-                <span className="text-xl font-bold text-saathi-danger block leading-tight">
+                <span className="font-display font-bold text-lg text-[#DC2626] block leading-tight">
                   मदद (Help)
                 </span>
-                <span className="text-sm text-saathi-muted font-medium">
+                <span className="text-xs text-[#991B1B]/70 font-medium">
                   Emergency Alert
                 </span>
               </div>
             </div>
-            <span className="text-saathi-danger text-2xl font-bold">→</span>
+            <ChevronRight size={20} className="text-[#DC2626]" strokeWidth={2.5} />
           </button>
         </div>
       </div>

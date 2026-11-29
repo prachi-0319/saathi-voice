@@ -7,6 +7,7 @@ import { BigButton } from '@/components/ui/BigButton';
 import { useVoice } from '@/components/voice/useVoice';
 import { MicButton } from '@/components/voice/MicButton';
 import Link from 'next/link';
+import { Users, UserPlus, Mic, AlertCircle, Copy, Check, Share2, Link2, MessageSquare, Clock } from 'lucide-react';
 
 interface Message {
   id: string;
@@ -30,23 +31,23 @@ interface Reminder {
   profile_name: string;
 }
 
-const pastelInitialStyles = [
-  'bg-[#FFE8DC] text-[#D45E28]', // Peach
-  'bg-[#E3F2FD] text-[#2074B4]', // Sky
-  'bg-[#E8F5E9] text-[#2E7D32]', // Mint
-  'bg-[#F3E5F5] text-[#7B1FA2]', // Lavender
-  'bg-[#FFF3E0] text-[#E65100]', // Amber
-  'bg-[#FCE4EC] text-[#C2185B]', // Rose
+const pastelGradients = [
+  'from-[#FDBA74] to-[#F472B6]', // Peach
+  'from-[#BAE6FD] to-[#38BDF8]', // Sky
+  'from-[#86EFAC] to-[#22C55E]', // Mint
+  'from-[#C4B5FD] to-[#818CF8]', // Lavender
+  'from-[#FDE68A] to-[#F59E0B]', // Amber
+  'from-[#FBCFE8] to-[#EC4899]', // Rose
 ];
 
 function InitialCircle({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' }) {
-  const colorIdx = (name.charCodeAt(0) + (name.charCodeAt(1) || 0)) % pastelInitialStyles.length;
-  const colorClass = pastelInitialStyles[colorIdx];
-  const initial = name.trim().charAt(0).toUpperCase();
-  const sizeClass = size === 'lg' ? 'w-14 h-14 text-2xl' : size === 'sm' ? 'w-10 h-10 text-base' : 'w-12 h-12 text-xl';
+  const code = (name.charCodeAt(0) || 65) + (name.charCodeAt(1) || 0);
+  const grad = pastelGradients[code % pastelGradients.length];
+  const initial = name.trim().charAt(0).toUpperCase() || 'M';
+  const sizeClass = size === 'lg' ? 'w-12 h-12 text-lg' : size === 'sm' ? 'w-8 h-8 text-xs' : 'w-10 h-10 text-sm';
 
   return (
-    <div className={`${sizeClass} rounded-2xl flex items-center justify-center font-extrabold flex-shrink-0 shadow-sm ${colorClass}`}>
+    <div className={`${sizeClass} rounded-full bg-gradient-to-tr ${grad} flex items-center justify-center font-bold text-white flex-shrink-0 shadow-sm`}>
       {initial}
     </div>
   );
@@ -149,11 +150,13 @@ export default function FamilyPage() {
 
   if (!familyId) {
     return (
-      <AppShell profileName={profile.name} onBack={() => router.push('/talk')} title="परिवार / Family">
-        <div className="card text-center py-8">
-          <div className="text-4xl mb-3">👨‍👩‍👧‍👦</div>
-          <h2 className="text-2xl font-bold text-saathi-text mb-2">परिवार से जुड़ें</h2>
-          <p className="text-base text-saathi-muted mb-6">
+      <AppShell profileName={profile.name} onBack={() => router.push('/talk')} title="परिवार / Family" accent="accent-peach">
+        <div className="s-card text-center py-8">
+          <div className="w-14 h-14 rounded-full bg-[#FFF5EC] text-[#EA8A3A] flex items-center justify-center mx-auto mb-3 shadow-sm">
+            <Users size={28} />
+          </div>
+          <h2 className="font-display font-bold text-2xl text-[#2B2A33] mb-1">परिवार से जुड़ें</h2>
+          <p className="text-xs text-[#6B6880] mb-6">
             Enter your 6-digit family invite code
           </p>
           <JoinFamilyForm profileId={profile.id} onJoined={() => router.push('/home')} />
@@ -163,29 +166,39 @@ export default function FamilyPage() {
   }
 
   return (
-    <AppShell profileName={profile.name} onBack={() => router.push('/talk')} title={familyName || 'Family'}>
+    <AppShell profileName={profile.name} onBack={() => router.push('/talk')} title={familyName || 'Family'} accent="accent-peach">
       <div className="space-y-4 pb-12">
         {/* Send voice message card */}
-        <div className="card-peach flex flex-col items-center py-4 text-center">
-          <p className="text-base sm:text-lg font-bold text-saathi-text mb-2">
-            🎙️ परिवार को बोलकर संदेश भेजें
-          </p>
+        <div className="s-surface-peach flex items-center justify-between p-3.5 rounded-2xl">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-full bg-white text-[#EA8A3A] flex items-center justify-center shadow-sm">
+              <Mic size={18} />
+            </div>
+            <div>
+              <p className="text-xs font-bold text-[#92400E] leading-tight">
+                परिवार को संदेश भेजें
+              </p>
+              <p className="text-[11px] text-[#92400E]/70">
+                बोलकर संदेश भेजें
+              </p>
+            </div>
+          </div>
           <MicButton state={state} onToggle={toggleListening} size="normal" />
         </div>
 
         {/* Emergency alerts notice */}
         {messages.filter(m => m.type === 'emergency').length > 0 && (
-          <div className="p-4 rounded-3xl bg-saathi-dangerSoft border border-saathi-danger/25">
-            <h3 className="text-lg font-bold text-saathi-danger mb-2 flex items-center gap-1.5">
-              <span>🆘</span>
+          <div className="p-4 rounded-3xl bg-[#FFF1F2] border border-red-200 shadow-sm">
+            <h3 className="text-sm font-bold text-[#DC2626] mb-2 flex items-center gap-1.5">
+              <AlertCircle size={18} />
               <span>Emergency Alerts</span>
             </h3>
             {messages.filter(m => m.type === 'emergency').map(m => (
               <div key={m.id} className="py-2 border-b border-red-200/60 last:border-0 flex items-start gap-2.5">
                 <InitialCircle name={m.from_name || 'Family'} size="sm" />
                 <div className="flex-1 min-w-0">
-                  <p className="text-base text-saathi-danger font-bold">{m.content}</p>
-                  <p className="text-xs text-saathi-danger/80 mt-0.5">
+                  <p className="text-sm font-bold text-[#991B1B]">{m.content}</p>
+                  <p className="text-[11px] text-[#DC2626]/80 mt-0.5">
                     {new Date(m.created_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
                   </p>
                 </div>
@@ -194,31 +207,33 @@ export default function FamilyPage() {
           </div>
         )}
 
-        {/* Medicine status (admin / family view) */}
+        {/* Medicine status (family view) */}
         {reminders.length > 0 && (
-          <div className="card p-4 sm:p-5">
-            <h3 className="text-xl font-bold text-saathi-text mb-3">आज की दवाइयाँ (Status)</h3>
-            <div className="space-y-2.5">
+          <div className="s-card p-4">
+            <h3 className="font-display font-bold text-base text-[#2B2A33] mb-3">
+              दवाइयाँ (Family Status)
+            </h3>
+            <div className="space-y-2">
               {reminders.map(r => {
                 const log = recentLogs.find(l => l.reminder_id === r.id);
                 const isTaken = !!log?.taken_at;
                 return (
                   <div
                     key={r.id}
-                    className={`flex items-center justify-between p-3 rounded-2xl transition-all ${
-                      isTaken ? 'bg-saathi-successSoft/70' : 'bg-saathi-warm/60'
+                    className={`flex items-center justify-between p-2.5 rounded-2xl transition-all ${
+                      isTaken ? 'bg-[#F0FDF4]' : 'bg-[#FFFBEB]'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <InitialCircle name={r.profile_name || 'Member'} size="sm" />
                       <div className="min-w-0">
-                        <p className="text-base font-bold text-saathi-text truncate">{r.profile_name}</p>
-                        <p className="text-xs text-saathi-muted font-medium truncate">{r.medicine_name} • {r.dose_time} बजे</p>
+                        <p className="text-sm font-bold text-[#2B2A33] truncate">{r.profile_name}</p>
+                        <p className="text-xs text-[#6B6880] truncate">{r.medicine_name} • {r.dose_time} बजे</p>
                       </div>
                     </div>
                     <span
                       className={`text-xs font-bold px-2.5 py-1 rounded-full flex-shrink-0 ${
-                        isTaken ? 'bg-saathi-success text-white' : 'bg-saathi-primary text-white'
+                        isTaken ? 'bg-[#16A34A] text-white' : 'bg-[#EA8A3A] text-white'
                       }`}
                     >
                       {isTaken ? 'Taken ✓' : 'Pending'}
@@ -230,106 +245,114 @@ export default function FamilyPage() {
           </div>
         )}
 
-        {/* Family members */}
-        <div className="card p-4 sm:p-5">
+        {/* Family members list */}
+        <div className="s-card p-4">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-xl font-bold text-saathi-text">परिवार के लोग</h3>
+            <h3 className="font-display font-bold text-base text-[#2B2A33]">परिवार के लोग</h3>
             <Link
               href="/family/add-member"
-              className="text-saathi-primary text-sm font-bold px-3 py-1.5 rounded-xl bg-saathi-primarySoft hover:bg-saathi-primary/20 transition-colors"
+              className="text-[#EA8A3A] text-xs font-bold px-3 py-1.5 rounded-full bg-[#FFF5EC] hover:bg-[#FED7AA]/50 transition-colors flex items-center gap-1"
             >
-              + Add
+              <UserPlus size={14} />
+              <span>Add</span>
             </Link>
           </div>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-2">
             {members.map(m => (
-              <div key={m.id} className="flex items-center gap-2.5 bg-saathi-warm/60 rounded-2xl p-2.5 min-h-[52px]">
+              <div key={m.id} className="flex items-center gap-2.5 bg-white/60 rounded-2xl p-2.5 shadow-sm min-h-[48px]">
                 <InitialCircle name={m.name} size="sm" />
-                <span className="text-base font-bold text-saathi-text truncate">{m.name}</span>
+                <span className="text-sm font-bold text-[#2B2A33] truncate">{m.name}</span>
               </div>
             ))}
           </div>
         </div>
 
         {/* Family Invite Card */}
-        <div className="card p-4 sm:p-5">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-2xl">🔗</span>
-            <h3 className="text-xl font-bold text-saathi-text">Invite Family Members</h3>
+        <div className="s-card p-4">
+          <div className="flex items-center gap-2 mb-1.5">
+            <Link2 size={18} className="text-[#EA8A3A]" />
+            <h3 className="font-display font-bold text-base text-[#2B2A33]">Invite Family Members</h3>
           </div>
-          <p className="text-sm text-saathi-muted mb-3 font-medium">
+          <p className="text-xs text-[#6B6880] mb-3">
             परिवार के सदस्यों को जोड़ने के लिए कोड या लिंक भेजें
           </p>
 
           {inviteCode ? (
-            <div className="p-4 rounded-2xl bg-saathi-warm/80 border border-saathi-warmDark space-y-3">
+            <div className="p-3.5 rounded-2xl bg-[#FFF5EC] border border-orange-100 space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs text-saathi-muted font-bold uppercase tracking-wider">Invite Code</p>
-                  <p className="text-2xl font-black text-saathi-primary tracking-widest">{inviteCode}</p>
+                  <p className="text-[10px] text-[#6B6880] font-bold uppercase tracking-wider">Invite Code</p>
+                  <p className="text-2xl font-black text-[#EA8A3A] tracking-widest">{inviteCode}</p>
                 </div>
                 <button
                   onClick={copyInvite}
-                  className="px-3.5 py-2 rounded-xl bg-saathi-primary text-white text-sm font-bold shadow-sm active:scale-95 transition-all"
+                  className="btn btn-sm btn-peach flex items-center gap-1.5"
                 >
-                  {copied ? 'Copied ✓' : 'Copy Link'}
+                  {copied ? <Check size={14} /> : <Copy size={14} />}
+                  <span>{copied ? 'Copied ✓' : 'Copy Link'}</span>
                 </button>
               </div>
 
               {inviteLink && (
-                <div className="pt-2 border-t border-amber-900/10 flex items-center gap-2">
+                <div className="pt-2 border-t border-orange-200/50 flex items-center gap-2">
                   <a
                     href={`https://wa.me/?text=${encodeURIComponent(`Join our family on Saathi! Open this link: ${inviteLink} or use invite code: ${inviteCode}`)}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold text-center block shadow-sm active:scale-95 transition-all"
+                    className="w-full py-2.5 px-3 rounded-full bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold text-center block shadow-sm transition-all"
                   >
-                    💬 Share on WhatsApp
+                    Share on WhatsApp
                   </a>
                 </div>
               )}
             </div>
           ) : (
             <BigButton onClick={generateInvite} variant="outline" fullWidth>
-              ✨ Generate Family Invite Code
+              Generate Family Invite Code
             </BigButton>
           )}
         </div>
 
         {/* Family messages feed */}
         <div className="space-y-3">
-          <h3 className="text-xl font-bold text-saathi-text px-1">परिवार के संदेश (Feed)</h3>
+          <div className="flex items-center gap-1.5 px-1">
+            <MessageSquare size={16} className="text-[#6B6880]" />
+            <h3 className="font-display font-bold text-base text-[#2B2A33]">
+              परिवार के संदेश (Feed)
+            </h3>
+          </div>
+
           {loading ? (
-            <div className="card text-center py-6">
-              <p className="text-base text-saathi-muted font-bold">एक पल... Loading</p>
+            <div className="s-card text-center py-6">
+              <p className="text-xs font-bold text-[#6B6880]">एक पल... Loading</p>
             </div>
           ) : messages.length === 0 ? (
-            <div className="card text-center py-6">
-              <p className="text-base text-saathi-muted font-medium">कोई संदेश नहीं है • Say hello to family!</p>
+            <div className="s-card text-center py-6">
+              <p className="text-xs text-[#6B6880]">कोई संदेश नहीं है • Say hello to family!</p>
             </div>
           ) : (
             <div className="space-y-2.5">
               {messages.map(msg => (
                 <div
                   key={msg.id}
-                  className={`p-4 rounded-3xl shadow-gentle-card transition-all ${
+                  className={`p-3.5 rounded-3xl transition-all ${
                     msg.type === 'emergency'
-                      ? 'bg-saathi-dangerSoft border border-saathi-danger/30'
-                      : 'bg-white border border-saathi-border/60'
+                      ? 'bg-[#FFF1F2] border border-red-200'
+                      : 's-card'
                   }`}
                 >
                   <div className="flex items-start gap-3">
                     <InitialCircle name={msg.from_name || 'Member'} size="sm" />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-1">
-                        <p className="text-base font-bold text-saathi-text truncate">{msg.from_name}</p>
-                        <span className="text-xs text-saathi-muted flex-shrink-0">
+                        <p className="text-sm font-bold text-[#2B2A33] truncate">{msg.from_name}</p>
+                        <span className="text-[10px] text-[#6B6880] flex-shrink-0">
                           {new Date(msg.created_at).toLocaleTimeString('en-IN', {
                             hour: '2-digit', minute: '2-digit'
                           })}
                         </span>
                       </div>
-                      <p className="text-lg text-saathi-text mt-1 leading-snug font-medium">
+                      <p className="text-base text-[#2B2A33] mt-0.5 leading-snug">
                         {msg.content}
                       </p>
                     </div>
@@ -379,13 +402,13 @@ function JoinFamilyForm({ profileId, onJoined }: { profileId: string; onJoined: 
         value={code}
         onChange={e => setCode(e.target.value.toUpperCase())}
         placeholder="ABC123"
-        className="w-full border border-saathi-border rounded-2xl px-4 py-3 text-2xl font-black text-center tracking-widest uppercase bg-saathi-bg/40 min-h-[54px]"
+        className="input text-center text-2xl font-black tracking-widest uppercase min-h-[54px]"
         maxLength={6}
         required
       />
-      {error && <p className="text-saathi-danger text-base font-bold">❌ {error}</p>}
+      {error && <p className="text-xs font-bold text-[#DC2626]">❌ {error}</p>}
       <BigButton type="submit" fullWidth disabled={loading}>
-        {loading ? '⏳ Joining...' : '✅ Join Family (जुड़ें)'}
+        {loading ? 'Joining...' : 'Join Family (जुड़ें)'}
       </BigButton>
     </form>
   );

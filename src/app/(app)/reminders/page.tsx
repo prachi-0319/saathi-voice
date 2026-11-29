@@ -1,5 +1,5 @@
 'use client';
-// src/app/(app)/reminders/page.tsx
+// src/app/(app)/reminders/page.tsx — Medicine Reminders & Timeline
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppShell } from '@/components/layout/AppShell';
@@ -7,6 +7,7 @@ import { BigButton } from '@/components/ui/BigButton';
 import { useVoice } from '@/components/voice/useVoice';
 import { MicButton } from '@/components/voice/MicButton';
 import { parseIntent } from '@/lib/intent';
+import { Pill, Clock, Plus, X, Check, CheckCircle2, Mic } from 'lucide-react';
 
 interface Reminder {
   id: string;
@@ -102,46 +103,104 @@ export default function RemindersPage() {
     return logs.find(l => l.reminder_id === reminderId);
   }
 
+  // Calculate daily progress
+  const totalCount = reminders.length;
+  const takenCount = reminders.filter(r => !!getLogForReminder(r.id)?.taken_at).length;
+  const percentTaken = totalCount > 0 ? Math.round((takenCount / totalCount) * 100) : 0;
+
   if (!profile) return null;
 
   return (
-    <AppShell profileName={profile.name} onBack={() => router.push('/talk')} title="दवाई Reminders">
+    <AppShell profileName={profile.name} onBack={() => router.push('/talk')} title="दवाई Reminders" accent="accent-sage">
       <div className="space-y-4 pb-12">
         {/* Voice control banner */}
-        <div className="card-peach flex flex-col items-center py-4 text-center">
-          <p className="text-base sm:text-lg font-bold text-saathi-text mb-2">
-            🎙️ बोलकर दवाई लगाएं: "बीपी की गोली 8 बजे लगाओ"
-          </p>
+        <div className="s-surface-sage flex items-center justify-between p-3.5 rounded-2xl">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-full bg-white text-[#16A34A] flex items-center justify-center shadow-sm">
+              <Mic size={18} />
+            </div>
+            <div>
+              <p className="text-xs font-bold text-[#166534] leading-tight">
+                बोलकर दवाई लगाएं
+              </p>
+              <p className="text-[11px] text-[#166534]/70">
+                "बीपी की गोली 8 बजे लगाओ"
+              </p>
+            </div>
+          </div>
           <MicButton state={state} onToggle={toggleListening} size="normal" />
         </div>
 
         {/* Success message banner */}
         {message && (
-          <div className="p-3.5 rounded-2xl bg-saathi-successSoft border border-saathi-success/25 text-saathi-success text-base font-bold flex items-center gap-2">
-            <span>✅</span>
+          <div className="notice notice-success flex items-center gap-2">
+            <CheckCircle2 size={18} className="text-[#16A34A] flex-shrink-0" />
             <span>{message}</span>
+          </div>
+        )}
+
+        {/* Daily Summary & Progress Ring Card */}
+        {totalCount > 0 && (
+          <div className="s-card p-4 flex items-center justify-between">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-[#6B6880]">
+                आज का शेड्यूल / Daily Progress
+              </p>
+              <h3 className="font-display font-extrabold text-xl text-[#2B2A33] mt-0.5">
+                {takenCount} of {totalCount} taken
+              </h3>
+              <p className="text-xs text-[#6B6880] mt-0.5">
+                {takenCount === totalCount ? 'सभी दवाइयाँ ले ली हैं! शाबाश 🙏' : 'समय पर दवाई लेना न भूलें'}
+              </p>
+            </div>
+
+            {/* Circular Progress Ring */}
+            <div className="relative w-14 h-14 flex items-center justify-center flex-shrink-0">
+              <svg className="w-14 h-14 transform -rotate-90" viewBox="0 0 36 36">
+                <path
+                  className="text-gray-100"
+                  strokeWidth="3.5"
+                  stroke="currentColor"
+                  fill="none"
+                  d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                />
+                <path
+                  className="text-[#16A34A] transition-all duration-500 ease-out"
+                  strokeDasharray={`${percentTaken}, 100`}
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                  stroke="currentColor"
+                  fill="none"
+                  d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                />
+              </svg>
+              <span className="absolute text-xs font-bold text-[#2B2A33]">
+                {percentTaken}%
+              </span>
+            </div>
           </div>
         )}
 
         {/* Section Header with "+" Toggle Button */}
         <div className="flex items-center justify-between pt-1">
           <div>
-            <h2 className="text-2xl font-extrabold text-saathi-text">दवाइयाँ</h2>
-            <p className="text-sm text-saathi-muted font-medium">Daily Medicine Schedule</p>
+            <h2 className="font-display font-bold text-xl text-[#2B2A33]">
+              दवाइयाँ (Schedule)
+            </h2>
           </div>
           <button
             onClick={() => setShowAddForm(!showAddForm)}
-            className="min-h-[48px] px-4 py-2 rounded-2xl bg-saathi-primary text-white text-base font-bold flex items-center gap-2 shadow-gentle active:scale-95 transition-all"
+            className="btn btn-sm btn-sage flex items-center gap-1.5"
             aria-label="Add Reminder"
           >
-            <span className="text-xl font-bold">{showAddForm ? '✕' : '+'}</span>
+            {showAddForm ? <X size={16} /> : <Plus size={16} />}
             <span>{showAddForm ? 'बंद करें' : 'नई दवाई'}</span>
           </button>
         </div>
 
-        {/* Add reminder card behind "+" button */}
+        {/* Add reminder expandable card */}
         {showAddForm && (
-          <div className="card p-5 border border-saathi-primary/30 shadow-gentle bg-white animate-in fade-in duration-200">
+          <div className="s-card p-5 animate-in fade-in slide-in-from-top-2 duration-200">
             <AddReminderForm
               profileId={profile.id}
               onAdded={() => {
@@ -154,21 +213,23 @@ export default function RemindersPage() {
           </div>
         )}
 
-        {/* Medicine list: Large pastel card for each medicine */}
+        {/* Medicine list: Timeline view with soft tonal cards */}
         {loading ? (
-          <div className="card text-center py-8">
-            <p className="text-lg text-saathi-muted font-bold">एक पल... Loading</p>
+          <div className="s-card text-center py-8">
+            <p className="text-sm font-bold text-[#6B6880]">एक पल... Loading</p>
           </div>
         ) : reminders.length === 0 ? (
-          <div className="card text-center py-10">
-            <div className="text-4xl mb-2">💊</div>
-            <p className="text-xl font-bold text-saathi-text">कोई रिमाइंडर नहीं है</p>
-            <p className="text-base text-saathi-muted mt-1">
+          <div className="s-card text-center py-10">
+            <div className="w-12 h-12 rounded-full bg-[#F0FDF4] text-[#16A34A] flex items-center justify-center mx-auto mb-2">
+              <Pill size={24} />
+            </div>
+            <p className="font-display font-bold text-lg text-[#2B2A33]">कोई रिमाइंडर नहीं है</p>
+            <p className="text-xs text-[#6B6880] mt-1">
               माइक दबाकर बोलें या ऊपर "+" बटन दबाएं
             </p>
           </div>
         ) : (
-          <div className="space-y-3.5">
+          <div className="space-y-3">
             {reminders.map(reminder => {
               const log = getLogForReminder(reminder.id);
               const taken = !!log?.taken_at;
@@ -176,24 +237,28 @@ export default function RemindersPage() {
                 <div
                   key={reminder.id}
                   className={`
-                    p-4 sm:p-5 rounded-3xl transition-all shadow-gentle-card border
+                    p-4 rounded-[22px] transition-all
                     ${taken
-                      ? 'bg-saathi-successSoft/70 border-saathi-success/20'
-                      : 'bg-white border-saathi-border/60 hover:shadow-gentle'
+                      ? 'bg-[#F0FDF4]/80 shadow-[0_2px_12px_rgba(34,197,94,0.06)]'
+                      : 's-card'
                     }
                   `}
                 >
                   <div className="flex flex-col gap-3">
                     <div className="flex items-start gap-3">
-                      <div className="w-12 h-12 rounded-2xl bg-saathi-warm flex items-center justify-center text-2xl flex-shrink-0 shadow-sm">
-                        💊
+                      <div className={`w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-sm ${
+                        taken ? 'bg-[#DCFCE7] text-[#16A34A]' : 'bg-[#F0FDF4] text-[#16A34A]'
+                      }`}>
+                        <Pill size={22} strokeWidth={2} />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-xl sm:text-2xl font-extrabold text-saathi-text leading-tight truncate">
+                        <p className={`font-display font-extrabold text-xl leading-tight truncate ${
+                          taken ? 'text-[#166534] line-through opacity-80' : 'text-[#2B2A33]'
+                        }`}>
                           {reminder.medicine_name}
                         </p>
-                        <p className="text-base text-saathi-muted font-semibold mt-1 flex items-center gap-1.5">
-                          <span>⏰</span>
+                        <p className="text-xs text-[#6B6880] font-medium mt-1 flex items-center gap-1.5">
+                          <Clock size={14} className="text-[#6B6880]" />
                           <span>समय: {reminder.dose_time} बजे</span>
                         </p>
                       </div>
@@ -201,16 +266,16 @@ export default function RemindersPage() {
 
                     <div className="pt-1">
                       {taken ? (
-                        <div className="flex items-center justify-center gap-2 bg-saathi-successSoft text-saathi-success px-4 py-3 rounded-2xl min-h-[52px] border border-saathi-success/30 font-bold text-lg">
-                          <span className="text-xl">✓</span>
-                          <span>Taken (ले ली)</span>
+                        <div className="flex items-center justify-center gap-2 bg-[#DCFCE7] text-[#166534] px-4 py-2.5 rounded-full font-bold text-sm">
+                          <Check size={18} strokeWidth={2.5} />
+                          <span>Taken (दवाई ले ली)</span>
                         </div>
                       ) : (
                         <button
                           onClick={() => markTaken(reminder.id, reminder.medicine_name)}
-                          className="w-full min-h-[52px] py-3 px-5 rounded-2xl bg-saathi-success hover:bg-emerald-600 text-white font-bold text-lg shadow-gentle active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+                          className="w-full btn btn-sage min-h-[50px] flex items-center justify-center gap-2"
                         >
-                          <span>✓</span>
+                          <Check size={18} strokeWidth={2.5} />
                           <span>I took it (दवाई ले ली)</span>
                         </button>
                       )}
@@ -264,35 +329,37 @@ function AddReminderForm({
 
   return (
     <div>
-      <h3 className="text-xl font-bold text-saathi-text mb-3">नई दवाई जोड़ें (Add Medicine)</h3>
+      <h3 className="font-display font-bold text-lg text-[#2B2A33] mb-3">नई दवाई जोड़ें (Add Medicine)</h3>
       <form onSubmit={add} className="space-y-3.5">
         <div>
-          <label className="text-base font-bold text-saathi-text block mb-1">
-            💊 दवाई का नाम / Medicine Name
+          <label className="input-label flex items-center gap-1.5">
+            <Pill size={14} className="text-[#6B6880]" />
+            <span>दवाई का नाम / Medicine Name</span>
           </label>
           <input
             type="text"
             value={name}
             onChange={e => setName(e.target.value)}
             placeholder="जैसे: बीपी की गोली"
-            className="w-full border border-saathi-border rounded-2xl px-4 py-3 text-lg focus:border-saathi-primary outline-none bg-saathi-bg/40 min-h-[50px]"
+            className="input"
             required
           />
         </div>
         <div>
-          <label className="text-base font-bold text-saathi-text block mb-1">
-            ⏰ समय / Time
+          <label className="input-label flex items-center gap-1.5">
+            <Clock size={14} className="text-[#6B6880]" />
+            <span>समय / Time</span>
           </label>
           <input
             type="time"
             value={time}
             onChange={e => setTime(e.target.value)}
-            className="w-full border border-saathi-border rounded-2xl px-4 py-3 text-lg focus:border-saathi-primary outline-none bg-saathi-bg/40 min-h-[50px]"
+            className="input"
           />
         </div>
         <div className="pt-1">
-          <BigButton type="submit" fullWidth disabled={adding}>
-            {adding ? 'जोड़ रहे हैं...' : '✅ दवाई जोड़ें (Save)'}
+          <BigButton type="submit" fullWidth disabled={adding} variant="sage">
+            {adding ? 'जोड़ रहे हैं...' : 'दवाई जोड़ें (Save)'}
           </BigButton>
         </div>
       </form>

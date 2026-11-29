@@ -1,8 +1,9 @@
 'use client';
-// src/app/(auth)/signup/page.tsx
+// src/app/(auth)/signup/page.tsx — Clean, accessible onboarding
 import { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { Users, User, ArrowLeft, Mail, Lock, Languages, Shield, AlertCircle, Check } from 'lucide-react';
 import { BigButton } from '@/components/ui/BigButton';
 
 const languages = [
@@ -57,90 +58,99 @@ function SignupForm() {
       }
       router.push('/home');
     } catch {
-      setError('Something went wrong. Please try again.');
+      setError('Something went wrong. Please check your connection.');
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="w-full max-w-sm mx-auto flex flex-col justify-between min-h-[90vh]">
+    <div className="w-full max-w-sm mx-auto flex flex-col justify-between min-h-[90vh] px-2 py-4">
       <div>
-        {/* Header */}
-        <div className="text-center pt-2 mb-6">
+        {/* Back link */}
+        <div className="mb-3">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-saathi-muted text-base font-bold mb-3 hover:text-saathi-primary"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6B6880] hover:text-[#2B2A33] transition-colors"
           >
-            ← वापस जाएं (Back)
+            <ArrowLeft size={16} />
+            <span>वापस जाएं (Back)</span>
           </Link>
-          <div className="w-16 h-16 rounded-full bg-white shadow-gentle mx-auto flex items-center justify-center text-3xl mb-3">
-            {isFamily ? '👨‍👩‍👧‍👦' : '👤'}
+        </div>
+
+        {/* Header */}
+        <div className="text-center mb-6">
+          <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-[#FDBA74] to-[#F472B6] mx-auto flex items-center justify-center text-white mb-3 shadow-[0_4px_16px_rgba(253,186,116,0.3)]">
+            {isFamily ? <Users size={28} /> : <User size={28} />}
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-saathi-primary leading-tight">
+          <h1 className="font-display font-extrabold text-2xl text-[#2B2A33] leading-tight">
             {isFamily ? 'परिवार खाता बनाएं' : 'अपना खाता बनाएं'}
           </h1>
-          <p className="text-base text-saathi-muted mt-1 font-medium">
+          <p className="text-xs font-medium text-[#6B6880] mt-1">
             {isFamily ? 'Set up family account for your elders' : 'Create individual voice account'}
           </p>
         </div>
 
-        {/* Card Form */}
-        <div className="card p-5 sm:p-6 mb-6">
+        {/* Form Card */}
+        <div className="s-card p-6 mb-6">
           <form onSubmit={handleSignup} className="space-y-4">
             <div>
-              <label className="text-base font-bold text-saathi-text block mb-1.5">
-                👤 आपका नाम / Your Name
+              <label className="input-label flex items-center gap-1.5">
+                <User size={15} className="text-[#6B6880]" />
+                <span>आपका नाम / Your Name</span>
               </label>
               <input
                 type="text"
                 value={name}
                 onChange={e => setName(e.target.value)}
                 placeholder="जैसे: Ramesh Sharma"
-                className="w-full border border-saathi-border rounded-2xl px-4 py-3 text-lg focus:border-saathi-primary outline-none bg-saathi-bg/40 min-h-[52px]"
+                className="input"
                 required
               />
             </div>
 
             {isFamily && (
               <div>
-                <label className="text-base font-bold text-saathi-text block mb-1.5">
-                  🏠 परिवार का नाम / Family Name
+                <label className="input-label flex items-center gap-1.5">
+                  <Users size={15} className="text-[#6B6880]" />
+                  <span>परिवार का नाम / Family Name</span>
                 </label>
                 <input
                   type="text"
                   value={familyName}
                   onChange={e => setFamilyName(e.target.value)}
                   placeholder="जैसे: Sharma Parivar"
-                  className="w-full border border-saathi-border rounded-2xl px-4 py-3 text-lg focus:border-saathi-primary outline-none bg-saathi-bg/40 min-h-[52px]"
+                  className="input"
                 />
               </div>
             )}
 
             <div>
-              <label className="text-base font-bold text-saathi-text block mb-1.5">
-                📧 Email
+              <label className="input-label flex items-center gap-1.5">
+                <Mail size={15} className="text-[#6B6880]" />
+                <span>Email</span>
               </label>
               <input
                 type="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 placeholder="ramesh@example.com"
-                className="w-full border border-saathi-border rounded-2xl px-4 py-3 text-lg focus:border-saathi-primary outline-none bg-saathi-bg/40 min-h-[52px]"
+                className="input"
                 required
               />
             </div>
 
             <div>
-              <label className="text-base font-bold text-saathi-text block mb-1.5">
-                🔒 Password
+              <label className="input-label flex items-center gap-1.5">
+                <Lock size={15} className="text-[#6B6880]" />
+                <span>Password</span>
               </label>
               <input
                 type="password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 placeholder="कम से कम 6 अक्षर"
-                className="w-full border border-saathi-border rounded-2xl px-4 py-3 text-lg focus:border-saathi-primary outline-none bg-saathi-bg/40 min-h-[52px]"
+                className="input"
                 required
                 minLength={6}
               />
@@ -148,8 +158,9 @@ function SignupForm() {
 
             {/* Language Selection */}
             <div>
-              <label className="text-base font-bold text-saathi-text block mb-1.5">
-                🗣️ भाषा / Preferred Language
+              <label className="input-label flex items-center gap-1.5">
+                <Languages size={15} className="text-[#6B6880]" />
+                <span>भाषा / Preferred Language</span>
               </label>
               <div className="grid grid-cols-2 gap-2">
                 {languages.map(l => (
@@ -158,14 +169,15 @@ function SignupForm() {
                     type="button"
                     onClick={() => setLanguage(l.value)}
                     className={`
-                      py-2.5 px-3 rounded-2xl text-base font-bold border transition-all min-h-[48px]
+                      py-2.5 px-3 rounded-full text-xs font-bold transition-all min-h-[44px] flex items-center justify-center gap-1.5
                       ${language === l.value
-                        ? 'bg-saathi-primary text-white border-saathi-primary shadow-sm'
-                        : 'bg-white border-saathi-border text-saathi-muted hover:border-saathi-primary/40'
+                        ? 'bg-[#7C3AED] text-white shadow-sm'
+                        : 'bg-white/80 text-[#6B6880] hover:bg-white'
                       }
                     `}
                   >
-                    {l.label}
+                    {language === l.value && <Check size={14} strokeWidth={3} />}
+                    <span>{l.label}</span>
                   </button>
                 ))}
               </div>
@@ -173,13 +185,14 @@ function SignupForm() {
 
             {/* Role Selection */}
             <div>
-              <label className="text-base font-bold text-saathi-text block mb-1.5">
-                🏷️ परिवार में भूमिका / Role
+              <label className="input-label flex items-center gap-1.5">
+                <Shield size={15} className="text-[#6B6880]" />
+                <span>भूमिका / Role</span>
               </label>
               <select
                 value={role}
                 onChange={e => setRole(e.target.value)}
-                className="w-full border border-saathi-border rounded-2xl px-3 py-3 text-base focus:border-saathi-primary outline-none bg-saathi-bg/40 min-h-[52px]"
+                className="input cursor-pointer"
               >
                 {roles.map(r => (
                   <option key={r.value} value={r.value}>{r.label}</option>
@@ -188,14 +201,15 @@ function SignupForm() {
             </div>
 
             {error && (
-              <div className="bg-saathi-dangerSoft border border-saathi-danger/25 rounded-2xl p-3.5">
-                <p className="text-saathi-danger text-base font-bold">❌ {error}</p>
+              <div className="notice notice-error flex items-center gap-2">
+                <AlertCircle size={16} className="flex-shrink-0" />
+                <span>{error}</span>
               </div>
             )}
 
             <div className="pt-2">
-              <BigButton type="submit" fullWidth disabled={loading}>
-                {loading ? '⏳ खाता बन रहा है...' : '✅ खाता बनाएं (Sign Up)'}
+              <BigButton type="submit" fullWidth disabled={loading} variant="primary">
+                {loading ? 'खाता बन रहा है...' : 'खाता बनाएं (Sign Up)'}
               </BigButton>
             </div>
           </form>
@@ -203,9 +217,9 @@ function SignupForm() {
       </div>
 
       {/* Footer */}
-      <div className="text-center py-4">
-        <p className="text-saathi-muted text-base font-medium">पहले से खाता है?</p>
-        <Link href="/login" className="text-saathi-primary text-lg font-bold hover:underline mt-1 inline-block">
+      <div className="text-center py-3">
+        <p className="text-sm font-medium text-[#6B6880]">पहले से खाता है?</p>
+        <Link href="/login" className="font-bold text-sm text-[#7C3AED] hover:underline mt-1 inline-block">
           Login करें →
         </Link>
       </div>
@@ -215,10 +229,13 @@ function SignupForm() {
 
 export default function SignupPage() {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-saathi-warm/40 to-saathi-bg px-4 py-6">
-      <Suspense fallback={<div className="text-center p-8 text-xl text-saathi-muted">Loading...</div>}>
-        <SignupForm />
-      </Suspense>
+    <div className="min-h-screen relative flex items-center justify-center overflow-x-hidden" style={{ background: 'var(--c-canvas)' }}>
+      <div className="ambient-bg" aria-hidden />
+      <div className="relative z-10 w-full max-w-[480px]">
+        <Suspense fallback={<div className="text-center p-8 text-sm text-[#6B6880]">Loading...</div>}>
+          <SignupForm />
+        </Suspense>
+      </div>
     </div>
   );
 }

@@ -1,14 +1,18 @@
 'use client';
 // src/components/ui/BigButton.tsx
+// Redesigned with pill shapes, tonal pastel fills, smooth active press, and Lucide icons
+
+import React from 'react';
+import { LucideIcon } from 'lucide-react';
 
 interface BigButtonProps {
   onClick?: () => void;
   children: React.ReactNode;
-  variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'success' | 'pastel-peach' | 'pastel-sky' | 'pastel-mint';
+  variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'success' | 'sage' | 'peach' | 'powder' | 'ghost';
   fullWidth?: boolean;
   disabled?: boolean;
   className?: string;
-  icon?: string;
+  icon?: LucideIcon | React.ReactNode;
   type?: 'button' | 'submit' | 'reset';
   ariaLabel?: string;
 }
@@ -20,20 +24,21 @@ export function BigButton({
   fullWidth = false,
   disabled = false,
   className = '',
-  icon,
+  icon: Icon,
   type = 'button',
   ariaLabel,
 }: BigButtonProps) {
   const variantClass = {
-    primary: 'btn-primary',
-    secondary: 'btn-secondary',
-    outline: 'btn-outline',
-    danger: 'btn-danger',
-    success: 'bg-saathi-success text-white rounded-2xl px-5 py-3.5 text-lg font-bold min-h-[56px] flex items-center justify-center gap-2.5 active:scale-[0.98] transition-all shadow-gentle',
-    'pastel-peach': 'btn-pastel-peach',
-    'pastel-sky': 'btn-pastel-sky',
-    'pastel-mint': 'bg-saathi-successSoft text-saathi-success border border-saathi-success/25 rounded-2xl px-5 py-3.5 text-lg font-bold min-h-[56px] flex items-center justify-center gap-2.5 active:scale-[0.98] transition-all',
-  }[variant];
+    primary:   'btn-primary',
+    secondary: 'btn-ghost',
+    outline:   'btn-outline',
+    danger:    'btn-coral',
+    success:   'btn-sage',
+    sage:      'btn-sage',
+    peach:     'btn-pastel-peach',
+    powder:    'btn-pastel-sky',
+    ghost:     'btn-ghost',
+  }[variant] || 'btn-primary';
 
   return (
     <button
@@ -42,13 +47,20 @@ export function BigButton({
       disabled={disabled}
       aria-label={ariaLabel}
       className={`
+        btn
         ${variantClass}
         ${fullWidth ? 'w-full' : ''}
         ${disabled ? 'opacity-50 cursor-not-allowed active:scale-100' : ''}
         ${className}
       `}
     >
-      {icon && <span className="text-2xl leading-none flex-shrink-0">{icon}</span>}
+      {Icon && (
+        <span className="flex-shrink-0 flex items-center justify-center">
+          {React.isValidElement(Icon)
+            ? Icon
+            : React.createElement(Icon as any, { size: 20, strokeWidth: 2 })}
+        </span>
+      )}
       <span className="leading-snug">{children}</span>
     </button>
   );

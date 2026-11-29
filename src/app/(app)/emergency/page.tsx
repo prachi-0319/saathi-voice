@@ -1,16 +1,19 @@
 'use client';
-// src/app/(app)/emergency/page.tsx
-import { useState, useEffect } from 'react';
+// src/app/(app)/emergency/page.tsx — Calm, thoughtful SOS with press-and-hold interaction
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppShell } from '@/components/layout/AppShell';
 import { useVoice } from '@/components/voice/useVoice';
 import { BigButton } from '@/components/ui/BigButton';
+import { AlertCircle, ArrowLeft, Heart, CheckCircle2, ShieldAlert } from 'lucide-react';
 
 export default function EmergencyPage() {
   const router = useRouter();
   const [profile, setProfile] = useState<any>(null);
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
+  const [holdProgress, setHoldProgress] = useState(0); // 0 to 100
+  const holdIntervalRef = useRef<any>(null);
 
   const { speak } = useVoice({ language: profile?.language || 'hi-IN' });
 
@@ -22,15 +25,15 @@ export default function EmergencyPage() {
 
     const timer = setTimeout(() => {
       const msg = p?.language === 'hi-IN'
-        ? 'इमरजेंसी सहायता। बड़ा लाल बटन दबाने पर परिवार को तुरंत सूचना जाएगी।'
-        : 'Emergency help. Tap the red button to alert your entire family.';
+        ? 'इमरजेंसी सहायता। बटन 2 सेकंड दबाकर रखें, परिवार को तुरंत सूचना जाएगी।'
+        : 'Emergency help. Press and hold the button for 2 seconds to alert your family.';
       speak(msg);
     }, 400);
 
     return () => clearTimeout(timer);
   }, [router]);
 
-  async function sendEmergency() {
+  async function triggerEmergency() {
     if (!profile?.family_id) {
       const msg = profile?.language === 'hi-IN'
         ? 'आप किसी परिवार से नहीं जुड़े हैं जी। पहले परिवार से जुड़ें।'
@@ -54,81 +57,146 @@ export default function EmergencyPage() {
       speak('Alert could not be sent. Please call your family directly.');
     } finally {
       setSending(false);
+      setHoldProgress(0);
+    }
+  }
+
+  function startHold() {
+    if (sending || sent) return;
+    setHoldProgress(0);
+    const stepTime = 40; // update every 40ms
+    const totalTime = 1600; // 1.6s hold
+    const stepIncrement = (stepTime / totalTime) * 100;
+
+    holdIntervalRef.current = setInterval(() => {
+      setHoldProgress(prev => {
+        const next = prev + stepIncrement;
+        if (next >= 100) {
+          clearInterval(holdIntervalRef.current);
+          triggerEmergency();
+          return 100;
+        }
+        return next;
+      });
+    }, stepTime);
+  }
+
+  function stopHold() {
+    if (holdIntervalRef.current) {
+      clearInterval(holdIntervalRef.current);
+      holdIntervalRef.current = null;
+    }
+    if (holdProgress < 100) {
+      setHoldProgress(0);
     }
   }
 
   if (!profile) return null;
 
   return (
-    <AppShell profileName={profile.name} onBack={() => router.push('/talk')} title="🆘 Emergency Help">
-      <div className="flex flex-col items-center justify-between min-h-[calc(100vh-160px)] text-center px-2 py-4">
+    <AppShell profileName={profile.name} onBack={() => router.push('/talk')} title="Emergency Help" accent="accent-coral">
+      <div className="flex flex-col items-center justify-between min-h-[calc(100vh-175px)] text-center px-2 py-4">
         {sent ? (
-          <div className="w-full max-w-sm mx-auto my-auto card-mint p-6 sm:p-8 space-y-4 animate-in fade-in zoom-in duration-200">
-            <div className="w-20 h-20 rounded-full bg-white text-4xl flex items-center justify-center mx-auto shadow-sm">
-              📱
+          <div className="w-full max-w-sm mx-auto my-auto s-card p-6 sm:p-8 space-y-4 animate-in fade-in zoom-in duration-200">
+            {/* Friendly Calm SVG Illustration */}
+            <div className="w-20 h-20 rounded-full bg-[#F0FDF4] text-[#16A34A] flex items-center justify-center mx-auto shadow-sm">
+              <CheckCircle2 size={44} strokeWidth={2} />
             </div>
-            <h2 className="text-3xl font-extrabold text-saathi-success leading-tight">
+
+            <h2 className="font-display font-black text-2xl text-[#166534] leading-tight">
               Alert भेज दिया!
             </h2>
-            <p className="text-xl font-bold text-saathi-text leading-relaxed">
-              आपके परिवार को सूचना मिल गई है।<br />
-              वे आपसे तुरंत संपर्क कर रहे हैं। 🙏
+            <p className="text-base text-[#2B2A33] leading-relaxed">
+              आपके परिवार को तुरंत सूचना मिल गई है।<br />
+              वे आपसे संपर्क कर रहे हैं। धीरज रखिए।
             </p>
-            <p className="text-sm text-saathi-muted font-medium">
+            <p className="text-xs text-[#6B6880]">
               Alert timestamp logged to family feed.
             </p>
             <div className="pt-2">
-              <BigButton onClick={() => router.push('/talk')} fullWidth>
-                ← वापस जाएं (Go Home)
+              <BigButton onClick={() => router.push('/talk')} fullWidth variant="sage">
+                वापस जाएं (Go Home)
               </BigButton>
             </div>
           </div>
         ) : (
-          <div className="w-full max-w-sm mx-auto flex flex-col items-center justify-between min-h-[75vh]">
-            {/* Top advice */}
+          <div className="w-full max-w-sm mx-auto flex flex-col items-center justify-between min-h-[70vh]">
+            {/* Top guidance */}
             <div className="pt-2">
-              <div className="w-16 h-16 rounded-full bg-saathi-dangerSoft text-3xl flex items-center justify-center mx-auto mb-2 text-saathi-danger shadow-sm">
-                🆘
+              <div className="w-14 h-14 rounded-full bg-[#FFF1F2] text-[#DC2626] flex items-center justify-center mx-auto mb-2 shadow-sm">
+                <ShieldAlert size={28} />
               </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-saathi-danger">
+              <h1 className="font-display font-extrabold text-2xl text-[#DC2626]">
                 इमरजेंसी मदद
               </h1>
-              <p className="text-base sm:text-lg text-saathi-text font-bold mt-1 leading-snug">
-                बटन दबाते ही परिवार के सभी सदस्यों को तुरंत सूचना जाएगी
+              <p className="text-xs text-[#2B2A33] mt-1 leading-snug font-medium">
+                बटन को 2 सेकंड दबाए रखें • परिवार को तुरंत सूचना जाएगी
               </p>
             </div>
 
-            {/* Big circular red emergency button */}
-            <div className="my-auto relative flex items-center justify-center">
-              <span className="absolute w-44 h-44 sm:w-52 sm:h-52 rounded-full bg-red-400/20 animate-ping" />
+            {/* Press and Hold Button with Circular Progress Fill */}
+            <div className="my-auto relative flex items-center justify-center select-none">
+              {/* Outer Progress Ring SVG */}
+              <div className="absolute w-48 h-48 -rotate-90 pointer-events-none">
+                <svg className="w-full h-full" viewBox="0 0 100 100">
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="44"
+                    fill="none"
+                    stroke="#FCA5A5"
+                    strokeWidth="5"
+                    opacity="0.3"
+                  />
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="44"
+                    fill="none"
+                    stroke="#DC2626"
+                    strokeWidth="6"
+                    strokeLinecap="round"
+                    strokeDasharray="276.46"
+                    strokeDashoffset={276.46 - (276.46 * holdProgress) / 100}
+                    className="transition-all duration-75"
+                  />
+                </svg>
+              </div>
+
+              {/* Central Trigger Button */}
               <button
-                onClick={sendEmergency}
+                onMouseDown={startHold}
+                onMouseUp={stopHold}
+                onMouseLeave={stopHold}
+                onTouchStart={startHold}
+                onTouchEnd={stopHold}
                 disabled={sending}
                 className={`
-                  w-36 h-36 sm:w-44 sm:h-44 rounded-full text-white font-extrabold shadow-[0_12px_36px_rgba(217,66,66,0.4)]
+                  w-36 h-36 rounded-full text-white font-extrabold shadow-[0_12px_36px_rgba(220,38,38,0.35)]
                   flex flex-col items-center justify-center gap-1
-                  transition-all active:scale-95 cursor-pointer relative z-10
+                  transition-transform active:scale-95 cursor-pointer relative z-10 select-none
                   ${sending
                     ? 'bg-red-400 cursor-wait'
-                    : 'bg-gradient-to-tr from-[#D94242] to-[#F26464] hover:shadow-[0_16px_40px_rgba(217,66,66,0.5)]'
+                    : 'bg-gradient-to-tr from-[#DC2626] to-[#F87171] hover:brightness-105'
                   }
                 `}
-                aria-label="Send emergency alert to family"
+                aria-label="Press and hold to send emergency alert"
               >
-                <span className="text-4xl sm:text-5xl leading-none">🆘</span>
-                <span className="text-lg sm:text-xl font-black tracking-wider uppercase">
-                  {sending ? 'भेज रहे हैं...' : 'SOS HELP'}
+                <AlertCircle size={36} strokeWidth={2.5} />
+                <span className="font-display font-black text-sm tracking-wider uppercase">
+                  {sending ? 'भेज रहे हैं...' : holdProgress > 0 ? 'दबाए रखें...' : 'HOLD FOR SOS'}
                 </span>
               </button>
             </div>
 
-            {/* Bottom cancel / return button */}
+            {/* Bottom cancel return button */}
             <div className="w-full pb-2">
               <button
                 onClick={() => router.push('/talk')}
-                className="w-full py-3.5 px-4 rounded-2xl bg-white border border-saathi-border text-saathi-muted text-base font-bold shadow-sm active:scale-[0.98] transition-all"
+                className="btn btn-ghost w-full flex items-center justify-center gap-1.5"
               >
-                ← गलती से खुल गया? वापस जाएं (Cancel)
+                <ArrowLeft size={16} />
+                <span>गलती से खुल गया? वापस जाएं (Cancel)</span>
               </button>
             </div>
           </div>

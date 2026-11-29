@@ -1,102 +1,189 @@
 'use client';
-// src/app/page.tsx - Landing / Onboarding screen
+// src/app/page.tsx — Landing / Onboarding
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { Users, User, ChevronRight } from 'lucide-react';
+import { useAppearance, FONT_SCALE_LABELS, FontScale } from '@/contexts/AppearanceContext';
+
+const SCALE_ORDER: FontScale[] = ['normal', 'large', 'xl'];
 
 export default function WelcomePage() {
   const router = useRouter();
+  const { fontScale, setFontScale } = useAppearance();
 
   useEffect(() => {
-    // If user already has an active session, send them to home
     fetch('/api/auth/me')
       .then(r => r.json())
-      .then(data => {
-        if (data.user) router.replace('/home');
-      })
+      .then(data => { if (data.user) router.replace('/home'); })
       .catch(() => {});
   }, [router]);
 
+  function cycleScale() {
+    const idx = SCALE_ORDER.indexOf(fontScale);
+    setFontScale(SCALE_ORDER[(idx + 1) % SCALE_ORDER.length]);
+  }
+
   return (
-    <div className="min-h-screen bg-gradient-to-b from-saathi-warm/60 via-saathi-bg to-saathi-bg flex flex-col items-center justify-between px-4 py-8 safe-top safe-bottom">
-      {/* Top Header & Branding */}
-      <div className="w-full max-w-sm text-center pt-4">
-        <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-white shadow-gentle mb-4 text-4xl">
-          🌸
-        </div>
-        <h1 className="text-4xl sm:text-5xl font-extrabold text-saathi-primary tracking-tight">
+    <div
+      className="relative min-h-screen w-full max-w-[480px] mx-auto flex flex-col items-center overflow-x-hidden"
+      style={{ background: 'var(--c-canvas)' }}
+    >
+      {/* Ambient bg */}
+      <div className="ambient-bg" aria-hidden />
+
+      {/* Aa toggle — top right */}
+      <div className="relative z-10 w-full flex justify-end px-4 pt-5 pb-0">
+        <button
+          onClick={cycleScale}
+          className="btn-ghost btn-sm"
+          aria-label={`Text size: ${FONT_SCALE_LABELS[fontScale].label}. Tap to change.`}
+          style={{ fontSize: 12, fontWeight: 700, minHeight: 36, padding: '0 12px' }}
+        >
+          {FONT_SCALE_LABELS[fontScale].display}
+        </button>
+      </div>
+
+      {/* Hero */}
+      <div className="relative z-10 flex flex-col items-center text-center px-6 pt-8 pb-6">
+        <SaathiLogoLarge />
+        <h1
+          className="mt-5 font-display font-black"
+          style={{ fontFamily: 'Nunito, system-ui', fontSize: 'var(--t-4xl)', color: 'var(--c-ink)', lineHeight: 1.1 }}
+        >
           Saathi
         </h1>
-        <p className="text-xl sm:text-2xl text-saathi-text font-bold mt-2">
+        <p
+          className="mt-2 font-semibold"
+          style={{ fontSize: 'var(--t-lg)', color: 'var(--c-muted)' }}
+        >
           Your voice companion
         </p>
-        <p className="text-base text-saathi-muted mt-1">
-          बोलकर सब कुछ करें • Daily voice assistant for elders
+        <p
+          className="mt-1"
+          style={{ fontSize: 'var(--t-sm)', color: 'var(--c-muted)' }}
+        >
+          बोलकर सब कुछ करें — speak, don't type
         </p>
       </div>
 
-      {/* Main Options: Two Large Pastel Cards */}
-      <div className="w-full max-w-sm space-y-4 my-6">
+      {/* Account type cards */}
+      <div className="relative z-10 w-full px-5 space-y-4 pb-6">
         <Link
           href="/signup?type=family"
-          className="group block p-5 rounded-3xl bg-saathi-primarySoft border border-saathi-primary/25 shadow-gentle active:scale-[0.98] transition-all"
+          className="block s-card active:scale-[0.98] transition-transform"
+          style={{ textDecoration: 'none' }}
         >
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-white flex items-center justify-center text-3xl shadow-sm flex-shrink-0">
-              👨‍👩‍👧‍👦
+            <div
+              className="flex items-center justify-center rounded-3xl flex-shrink-0"
+              style={{ width: 56, height: 56, background: 'rgba(253,186,116,0.2)' }}
+            >
+              <Users size={28} color="#EA8A3A" strokeWidth={1.75} />
             </div>
-            <div className="flex-1 text-left min-w-0">
-              <h2 className="text-xl font-bold text-saathi-primary leading-snug">
+            <div className="flex-1 min-w-0">
+              <h2
+                className="font-display font-bold leading-snug"
+                style={{ fontFamily: 'Nunito, system-ui', fontSize: 'var(--t-xl)', color: 'var(--c-ink)' }}
+              >
                 परिवार के लिए
               </h2>
-              <p className="text-base text-saathi-muted mt-0.5 font-medium">
-                Family Account (Parents, Elders)
+              <p style={{ fontSize: 'var(--t-sm)', color: 'var(--c-muted)' }}>
+                Family Account — Parents &amp; Elders
               </p>
             </div>
-            <span className="text-saathi-primary text-2xl font-bold">→</span>
+            <ChevronRight size={20} color="var(--c-muted)" strokeWidth={2} />
           </div>
         </Link>
 
         <Link
           href="/signup?type=individual"
-          className="group block p-5 rounded-3xl bg-saathi-secondarySoft border border-saathi-secondary/25 shadow-gentle active:scale-[0.98] transition-all"
+          className="block s-card active:scale-[0.98] transition-transform"
+          style={{ textDecoration: 'none' }}
         >
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-white flex items-center justify-center text-3xl shadow-sm flex-shrink-0">
-              👤
+            <div
+              className="flex items-center justify-center rounded-3xl flex-shrink-0"
+              style={{ width: 56, height: 56, background: 'rgba(186,230,253,0.25)' }}
+            >
+              <User size={28} color="#0EA5E9" strokeWidth={1.75} />
             </div>
-            <div className="flex-1 text-left min-w-0">
-              <h2 className="text-xl font-bold text-saathi-secondary leading-snug">
+            <div className="flex-1 min-w-0">
+              <h2
+                className="font-display font-bold leading-snug"
+                style={{ fontFamily: 'Nunito, system-ui', fontSize: 'var(--t-xl)', color: 'var(--c-ink)' }}
+              >
                 अपने लिए
               </h2>
-              <p className="text-base text-saathi-muted mt-0.5 font-medium">
+              <p style={{ fontSize: 'var(--t-sm)', color: 'var(--c-muted)' }}>
                 Individual Account
               </p>
             </div>
-            <span className="text-saathi-secondary text-2xl font-bold">→</span>
+            <ChevronRight size={20} color="var(--c-muted)" strokeWidth={2} />
           </div>
         </Link>
       </div>
 
-      {/* Login & Demo shortcuts */}
-      <div className="w-full max-w-sm space-y-4 text-center">
-        <div className="p-4 rounded-3xl bg-white border border-saathi-border/60 shadow-gentle-card">
-          <p className="text-saathi-muted text-base font-medium">पहले से खाता है? Already have an account?</p>
+      {/* Login */}
+      <div className="relative z-10 w-full px-5 pb-10 text-center">
+        <p style={{ fontSize: 'var(--t-sm)', color: 'var(--c-muted)' }}>
+          पहले से खाता है?
+        </p>
+        <Link
+          href="/login"
+          className="inline-block mt-1 font-semibold"
+          style={{ fontSize: 'var(--t-base)', color: '#7C3AED' }}
+        >
+          Login करें →
+        </Link>
+
+        <div className="mt-5">
           <Link
-            href="/login"
-            className="inline-block mt-2 text-saathi-primary text-xl font-bold hover:underline"
+            href="/login?demo=1"
+            className="btn btn-ghost w-full"
+            style={{ maxWidth: '100%', fontSize: 'var(--t-sm)', justifyContent: 'center' }}
           >
-            Login करें →
+            Try Demo — Sharma Parivar
           </Link>
         </div>
-
-        <Link
-          href="/login?demo=1"
-          className="btn-outline w-full text-center block text-lg font-bold"
-        >
-          ✨ 1-Click Demo Login (Sharma Parivar)
-        </Link>
       </div>
     </div>
+  );
+}
+
+function SaathiLogoLarge() {
+  const r = 36;
+  const cx = 50; const cy = 50;
+  return (
+    <svg width={100} height={100} viewBox="0 0 100 100" fill="none" aria-label="Saathi logo" role="img">
+      <defs>
+        <radialGradient id="lg-bg" cx="50%" cy="40%" r="60%">
+          <stop offset="0%" stopColor="#FDE68A" />
+          <stop offset="100%" stopColor="#FDBA74" />
+        </radialGradient>
+      </defs>
+      <circle cx={cx} cy={cy} r={r} fill="url(#lg-bg)" />
+      {[0, 45, 90, 135, 180, 225, 270, 315].map((deg, i) => {
+        const rad = (deg * Math.PI) / 180;
+        const ex = cx + (r + 10) * Math.cos(rad);
+        const ey = cy + (r + 10) * Math.sin(rad);
+        return (
+          <ellipse
+            key={i}
+            cx={ex} cy={ey}
+            rx={6} ry={9}
+            fill="rgba(255,255,255,0.6)"
+            transform={`rotate(${deg} ${ex} ${ey})`}
+          />
+        );
+      })}
+      <circle cx={cx} cy={cy} r={r * 0.75} fill="white" opacity={0.9} />
+      <circle cx={cx - 7} cy={cy - 4} r={3} fill="#2B2A33" />
+      <circle cx={cx + 7} cy={cy - 4} r={3} fill="#2B2A33" />
+      <path
+        d={`M ${cx - 9} ${cy + 6} Q ${cx} ${cy + 14} ${cx + 9} ${cy + 6}`}
+        stroke="#2B2A33" strokeWidth={2.5} fill="none" strokeLinecap="round"
+      />
+    </svg>
   );
 }

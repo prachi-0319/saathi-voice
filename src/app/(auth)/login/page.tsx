@@ -1,8 +1,9 @@
 'use client';
-// src/app/(auth)/login/page.tsx
+// src/app/(auth)/login/page.tsx — Polished, serene login experience
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { Mail, Lock, ArrowLeft, LogIn, Sparkles, AlertCircle } from 'lucide-react';
 import { BigButton } from '@/components/ui/BigButton';
 
 function LoginForm() {
@@ -37,98 +38,116 @@ function LoginForm() {
       }
       router.push('/home');
     } catch {
-      setError('Something went wrong. Please try again.');
+      setError('Something went wrong. Please check connection.');
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="w-full max-w-sm mx-auto flex flex-col justify-between min-h-[90vh]">
+    <div className="w-full max-w-sm mx-auto flex flex-col justify-between min-h-[88vh] px-2 py-4">
       <div>
-        {/* Header */}
-        <div className="text-center pt-4 mb-6">
+        {/* Back Link */}
+        <div className="mb-4">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-saathi-muted text-base font-bold mb-3 hover:text-saathi-primary"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6B6880] hover:text-[#2B2A33] transition-colors"
           >
-            ← वापस जाएं (Back)
+            <ArrowLeft size={16} />
+            <span>वापस जाएं (Back)</span>
           </Link>
-          <div className="w-16 h-16 rounded-full bg-white shadow-gentle mx-auto flex items-center justify-center text-3xl mb-3">
-            🌸
+        </div>
+
+        {/* Header Branding */}
+        <div className="text-center mb-6">
+          <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-[#FDE68A] to-[#FDBA74] mx-auto flex items-center justify-center text-white mb-3 shadow-[0_4px_16px_rgba(253,186,116,0.3)]">
+            <Sparkles size={28} />
           </div>
-          <h1 className="text-3xl font-extrabold text-saathi-primary">
+          <h1 className="font-display font-extrabold text-3xl text-[#2B2A33] leading-tight">
             वापस आइए!
           </h1>
-          <p className="text-base text-saathi-muted mt-1 font-medium">
+          <p className="text-sm font-medium text-[#6B6880] mt-1">
             Login to your Saathi account
           </p>
         </div>
 
         {/* Form Card */}
-        <div className="card p-5 sm:p-6 mb-6">
+        <div className="s-card p-6 mb-6">
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="text-base font-bold text-saathi-text block mb-1.5">
-                📧 Email या Phone
+              <label className="input-label flex items-center gap-1.5">
+                <Mail size={15} className="text-[#6B6880]" />
+                <span>Email या Phone</span>
               </label>
               <input
                 type="text"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 placeholder="demo@saathi.app"
-                className="w-full border border-saathi-border rounded-2xl px-4 py-3 text-lg focus:border-saathi-primary outline-none bg-saathi-bg/40 min-h-[52px]"
+                className="input"
                 required
               />
             </div>
 
             <div>
-              <label className="text-base font-bold text-saathi-text block mb-1.5">
-                🔒 Password
+              <label className="input-label flex items-center gap-1.5">
+                <Lock size={15} className="text-[#6B6880]" />
+                <span>Password</span>
               </label>
               <input
                 type="password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full border border-saathi-border rounded-2xl px-4 py-3 text-lg focus:border-saathi-primary outline-none bg-saathi-bg/40 min-h-[52px]"
+                className="input"
                 required
               />
             </div>
 
             {error && (
-              <div className="bg-saathi-dangerSoft border border-saathi-danger/25 rounded-2xl p-3.5">
-                <p className="text-saathi-danger text-base font-bold">❌ {error}</p>
+              <div className="notice notice-error flex items-center gap-2">
+                <AlertCircle size={16} className="flex-shrink-0" />
+                <span>{error}</span>
               </div>
             )}
 
             <div className="pt-2">
-              <BigButton type="submit" fullWidth disabled={loading}>
-                {loading ? '⏳ एक पल...' : '✅ Login करें'}
+              <BigButton
+                type="submit"
+                fullWidth
+                disabled={loading}
+                icon={LogIn}
+                variant="primary"
+              >
+                {loading ? 'एक पल...' : 'Login करें'}
               </BigButton>
             </div>
           </form>
 
           {/* Quick Demo Credentials Fill */}
-          <div className="mt-5 pt-4 border-t border-saathi-border/60">
+          <div className="mt-5 pt-4 border-t border-purple-100/60">
             <button
               type="button"
               onClick={() => {
                 setEmail('demo@saathi.app');
                 setPassword('demo1234');
               }}
-              className="w-full py-2.5 px-3 rounded-xl bg-saathi-warm/60 hover:bg-saathi-warm text-saathi-text text-sm font-bold active:scale-[0.98] transition-all"
+              className="w-full py-2.5 px-3 rounded-full bg-[#FFFBEB] hover:bg-[#FDF3E7] text-[#92400E] text-xs font-bold transition-all flex items-center justify-center gap-1.5"
             >
-              🔑 Use Demo Credentials (demo@saathi.app)
+              <Sparkles size={14} />
+              <span>Use Demo Credentials (demo@saathi.app)</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* Footer link to sign up */}
-      <div className="text-center py-4">
-        <p className="text-saathi-muted text-base font-medium">खाता नहीं है? Need an account?</p>
-        <Link href="/" className="text-saathi-primary text-lg font-bold hover:underline mt-1 inline-block">
+      {/* Footer */}
+      <div className="text-center py-3">
+        <p className="text-sm font-medium text-[#6B6880]">खाता नहीं है? Need an account?</p>
+        <Link
+          href="/"
+          className="inline-block mt-1 font-bold text-sm text-[#7C3AED] hover:underline"
+        >
           Sign Up करें →
         </Link>
       </div>
@@ -138,10 +157,13 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-saathi-warm/40 to-saathi-bg px-4 py-6">
-      <Suspense fallback={<div className="text-center p-8 text-xl text-saathi-muted">Loading...</div>}>
-        <LoginForm />
-      </Suspense>
+    <div className="min-h-screen relative flex items-center justify-center overflow-x-hidden" style={{ background: 'var(--c-canvas)' }}>
+      <div className="ambient-bg" aria-hidden />
+      <div className="relative z-10 w-full max-w-[480px]">
+        <Suspense fallback={<div className="text-center p-8 text-sm text-[#6B6880]">Loading...</div>}>
+          <LoginForm />
+        </Suspense>
+      </div>
     </div>
   );
 }

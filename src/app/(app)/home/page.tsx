@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ProfileCard } from '@/components/ui/ProfileCard';
 import Link from 'next/link';
+import { UserPlus, LogOut, Settings, HelpCircle, Loader2 } from 'lucide-react';
 
 interface Profile {
   id: string;
@@ -60,44 +61,68 @@ export default function HomePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-saathi-bg flex items-center justify-center p-4">
-        <div className="text-center">
-          <div className="text-5xl mb-3 animate-bounce-slow">🌸</div>
-          <p className="text-xl text-saathi-muted font-bold">एक पल... Loading</p>
+      <div className="min-h-screen relative flex items-center justify-center p-4" style={{ background: 'var(--c-canvas)' }}>
+        <div className="ambient-bg" aria-hidden />
+        <div className="relative z-10 text-center">
+          <Loader2 size={36} className="text-[#7C3AED] animate-spin mx-auto mb-3" />
+          <p className="text-base font-bold text-[#6B6880]">एक पल... Loading</p>
         </div>
       </div>
     );
   }
 
-  // Deduplicate and combine profiles
+  // Deduplicate profiles
   const allProfiles = [...familyProfiles];
   profiles.forEach(p => {
     if (!allProfiles.find(fp => fp.id === p.id)) allProfiles.push(p);
   });
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-saathi-warm/50 via-saathi-bg to-saathi-bg px-4 py-6 safe-top safe-bottom">
-      <div className="max-w-md mx-auto w-full">
-        {/* Top Header Card */}
-        <div className="text-center pt-2 mb-6">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-white shadow-gentle mb-3 text-3xl">
-            🌸
-          </div>
-          <h1 className="text-3xl font-extrabold text-saathi-primary">
+    <div
+      className="min-h-screen relative flex flex-col justify-between px-4 py-6 overflow-x-hidden"
+      style={{ background: 'var(--c-canvas)', maxWidth: 480, margin: '0 auto' }}
+    >
+      <div className="ambient-bg" aria-hidden />
+
+      <div className="relative z-10 w-full">
+        {/* Top bar with Settings & FAQ shortcuts */}
+        <div className="flex items-center justify-between mb-4 px-1">
+          <Link
+            href="/faq"
+            className="flex items-center gap-1.5 text-xs font-bold text-[#6B6880] hover:text-[#2B2A33] p-2 rounded-full hover:bg-white/60 transition-all"
+            aria-label="FAQ"
+          >
+            <HelpCircle size={16} />
+            <span>मदद / FAQ</span>
+          </Link>
+
+          <Link
+            href="/settings"
+            className="flex items-center gap-1.5 text-xs font-bold text-[#6B6880] hover:text-[#2B2A33] p-2 rounded-full hover:bg-white/60 transition-all"
+            aria-label="Settings"
+          >
+            <Settings size={16} />
+            <span>Settings</span>
+          </Link>
+        </div>
+
+        {/* Heading */}
+        <div className="text-center pt-1 mb-7">
+          <h1 className="font-display font-extrabold text-3xl text-[#2B2A33] leading-tight">
             नमस्ते!
           </h1>
           {familyName && (
-            <p className="text-xl font-bold text-saathi-text mt-1">{familyName}</p>
+            <p className="text-sm font-semibold text-[#7C3AED] mt-1">{familyName}</p>
           )}
-          <p className="text-2xl font-bold text-saathi-text mt-2">
+          <p className="font-display font-bold text-2xl text-[#2B2A33] mt-2">
             Who is talking?
           </p>
-          <p className="text-base text-saathi-muted mt-0.5">
+          <p className="text-sm text-[#6B6880] mt-0.5">
             अपनी फोटो या नाम पर टैप करें
           </p>
         </div>
 
-        {/* Profiles Grid - Optimized for 375px screens */}
+        {/* Profiles Grid: 2 columns, large round avatars, clean names */}
         {allProfiles.length > 0 ? (
           <div className="grid grid-cols-2 gap-3.5 mb-8">
             {allProfiles.map(profile => (
@@ -110,30 +135,33 @@ export default function HomePage() {
             ))}
           </div>
         ) : (
-          <div className="card text-center py-8 mb-8">
-            <p className="text-lg text-saathi-muted mb-4">कोई प्रोफ़ाइल नहीं मिली</p>
-            <Link href="/family/add-member" className="btn-primary inline-flex">
-              + प्रोफ़ाइल जोड़ें
+          <div className="s-card text-center py-8 mb-8">
+            <p className="text-base text-[#6B6880] mb-4">कोई प्रोफ़ाइल नहीं मिली</p>
+            <Link href="/family/add-member" className="btn btn-primary inline-flex">
+              <UserPlus size={18} />
+              <span>प्रोफ़ाइल जोड़ें</span>
             </Link>
           </div>
         )}
+      </div>
 
-        {/* Bottom Actions */}
-        <div className="space-y-3 pt-2 text-center">
-          <Link
-            href="/family/add-member"
-            className="block py-3.5 px-4 rounded-2xl bg-white border border-saathi-border text-saathi-primary text-base font-bold shadow-sm active:scale-[0.98] transition-all"
-          >
-            + परिवार का नया सदस्य जोड़ें (Add Member)
-          </Link>
+      {/* Bottom Actions */}
+      <div className="relative z-10 w-full space-y-2.5 pt-2 text-center pb-4">
+        <Link
+          href="/family/add-member"
+          className="btn btn-ghost w-full flex items-center justify-center gap-2"
+        >
+          <UserPlus size={18} />
+          <span>नया सदस्य जोड़ें (Add Member)</span>
+        </Link>
 
-          <button
-            onClick={logout}
-            className="text-saathi-muted text-base font-bold py-2 hover:text-saathi-danger transition-colors"
-          >
-            Log Out (बाहर निकलें)
-          </button>
-        </div>
+        <button
+          onClick={logout}
+          className="inline-flex items-center justify-center gap-1.5 text-[#6B6880] hover:text-[#DC2626] text-xs font-bold py-2 transition-colors"
+        >
+          <LogOut size={14} />
+          <span>Log Out (बाहर निकलें)</span>
+        </button>
       </div>
     </div>
   );
