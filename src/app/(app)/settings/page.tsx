@@ -1,10 +1,11 @@
 'use client';
-// src/app/(app)/settings/page.tsx — Settings & Accessibility Controls with reactive i18n
+// src/app/(app)/settings/page.tsx — Settings, Accessibility Controls & Escalation Simulator
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppShell } from '@/components/layout/AppShell';
 import { useAppearance, FontScale } from '@/contexts/AppearanceContext';
 import { useTranslation } from '@/contexts/LanguageContext';
-import { Type, Eye, HelpCircle, Check, User, Globe, KeyRound } from 'lucide-react';
+import { Type, Eye, HelpCircle, Check, User, Globe, KeyRound, Sun, BellRing, AlertTriangle, PhoneCall, Sparkles, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
 export default function SettingsPage() {
@@ -12,15 +13,161 @@ export default function SettingsPage() {
   const { fontScale, setFontScale, highContrast, toggleHighContrast } = useAppearance();
   const { t } = useTranslation();
 
+  const [simulating, setSimulating] = useState(false);
+  const [simFeedback, setSimFeedback] = useState<string | null>(null);
+
   const scaleOptions: { scale: FontScale; label: string; desc: string }[] = [
     { scale: 'normal', label: t('size_normal'), desc: t('size_normal_desc') },
     { scale: 'large',  label: t('size_large'),  desc: t('size_large_desc') },
     { scale: 'xl',     label: t('size_xl'),     desc: t('size_xl_desc') },
   ];
 
+  function handleTestCheckIn() {
+    sessionStorage.setItem('saathi_test_checkin', 'true');
+    router.push('/talk');
+  }
+
+  async function handleSimulate(type: 'missed_checkin' | 'medicine_not_confirmed' | 'sos_pressed') {
+    setSimulating(true);
+    setSimFeedback(null);
+    try {
+      const stored = sessionStorage.getItem('activeProfile');
+      const profile = stored ? JSON.parse(stored) : null;
+
+      const res = await fetch('/api/alerts/simulate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type,
+          profileId: profile?.id,
+          familyId: profile?.family_id,
+        }),
+      });
+
+      if (res.ok) {
+        setSimFeedback(t('simulate_success'));
+      } else {
+        setSimFeedback('Simulation failed. Please check network.');
+      }
+    } catch {
+      setSimFeedback('Network error during simulation.');
+    } finally {
+      setSimulating(false);
+    }
+  }
+
   return (
     <AppShell onBack={() => router.push('/talk')} title={t('settings_title')} accent="accent-powder">
       <div className="space-y-4 pb-12">
+        {/* ── FEATURE 1: Test Check-in Now (Demo Trigger) ── */}
+        <div className="s-card p-5 border-2 border-amber-200/80 bg-gradient-to-b from-[#FFFDF8] to-[#FFF8EC] shadow-[0_4px_18px_rgba(245,158,11,0.08)]">
+          <div className="flex items-center gap-2.5 mb-2">
+            <div className="w-8 h-8 rounded-full bg-[#FEF3C7] text-[#D97706] flex items-center justify-center">
+              <Sun size={18} />
+            </div>
+            <div>
+              <h2 className="font-display font-bold text-lg text-[#2B2A33]">
+                {t('morning_checkin_title')}
+              </h2>
+              <p className="text-xs text-[#6B6880]">
+                {t('test_checkin_desc')}
+              </p>
+            </div>
+          </div>
+
+          <div className="pt-2">
+            <button
+              onClick={handleTestCheckIn}
+              className="w-full p-3.5 rounded-2xl bg-gradient-to-r from-[#FDE68A] to-[#FDBA74] hover:brightness-105 text-[#78350F] font-display font-bold text-base flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition-all min-h-[50px]"
+            >
+              <Sun size={18} />
+              <span>{t('test_checkin_btn')}</span>
+              <ArrowRight size={16} />
+            </button>
+          </div>
+        </div>
+
+        {/* ── FEATURE 2: Caregiver Escalation Simulator Panel ── */}
+        <div className="s-card p-5 border-2 border-orange-200/80 bg-gradient-to-b from-[#FFFDF9] to-[#FFF5ED] shadow-[0_4px_18px_rgba(234,138,58,0.08)]">
+          <div className="flex items-center gap-2.5 mb-1.5">
+            <div className="w-8 h-8 rounded-full bg-[#FFEDD5] text-[#EA8A3A] flex items-center justify-center">
+              <BellRing size={18} />
+            </div>
+            <div>
+              <h2 className="font-display font-bold text-lg text-[#2B2A33]">
+                {t('simulate_panel_title')}
+              </h2>
+              <p className="text-xs text-[#6B6880]">
+                {t('simulate_panel_desc')}
+              </p>
+            </div>
+          </div>
+
+          {/* Feedback banner */}
+          {simFeedback && (
+            <div className="my-2.5 p-3 rounded-2xl bg-[#DCFCE7] text-[#166534] text-xs font-bold flex items-center justify-between gap-2 shadow-xs">
+              <span className="flex items-center gap-1.5">
+                <Check size={16} />
+                <span>{simFeedback}</span>
+              </span>
+              <button
+                onClick={() => router.push('/family')}
+                className="underline text-[#15803D] hover:text-[#166534] flex-shrink-0"
+              >
+                View →
+              </button>
+            </div>
+          )}
+
+          {/* 3 Simulation Trigger Buttons */}
+          <div className="space-y-2 pt-2">
+            {/* 1. Elder Missed Check-in (Tier 2 Nudge) */}
+            <button
+              onClick={() => handleSimulate('missed_checkin')}
+              disabled={simulating}
+              className="w-full p-3 rounded-2xl bg-white hover:bg-amber-50/80 border border-amber-200 text-[#92400E] font-display font-bold text-sm flex items-center justify-between shadow-xs active:scale-[0.98] transition-all min-h-[48px]"
+            >
+              <div className="flex items-center gap-2">
+                <AlertTriangle size={17} className="text-[#D97706]" />
+                <span className="text-left">{t('simulate_missed_btn')}</span>
+              </div>
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-[#92400E]">
+                Tier 2 Nudge
+              </span>
+            </button>
+
+            {/* 2. Medicine Not Confirmed (Tier 2 Nudge) */}
+            <button
+              onClick={() => handleSimulate('medicine_not_confirmed')}
+              disabled={simulating}
+              className="w-full p-3 rounded-2xl bg-white hover:bg-amber-50/80 border border-amber-200 text-[#92400E] font-display font-bold text-sm flex items-center justify-between shadow-xs active:scale-[0.98] transition-all min-h-[48px]"
+            >
+              <div className="flex items-center gap-2">
+                <AlertTriangle size={17} className="text-[#D97706]" />
+                <span className="text-left">{t('simulate_medicine_btn')}</span>
+              </div>
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-[#92400E]">
+                Tier 2 Nudge
+              </span>
+            </button>
+
+            {/* 3. SOS Pressed (Tier 3 Emergency) */}
+            <button
+              onClick={() => handleSimulate('sos_pressed')}
+              disabled={simulating}
+              className="w-full p-3 rounded-2xl bg-white hover:bg-red-50/80 border border-red-200 text-[#DC2626] font-display font-bold text-sm flex items-center justify-between shadow-xs active:scale-[0.98] transition-all min-h-[48px]"
+            >
+              <div className="flex items-center gap-2">
+                <PhoneCall size={17} className="text-[#DC2626]" />
+                <span className="text-left">{t('simulate_sos_btn')}</span>
+              </div>
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-[#991B1B]">
+                Tier 3 Call
+              </span>
+            </button>
+          </div>
+        </div>
+
         {/* Text Size Scale Selector */}
         <div className="s-card p-5">
           <div className="flex items-center gap-2 mb-2">

@@ -1,7 +1,6 @@
 'use client';
-// src/app/(app)/family/page.tsx — Streamlined Family Screen
-// Shows ONLY members (avatar, name, role, language) and the invite action
-// Clean, light, role-aware: elders see their loving family, kids/admins see management options
+// src/app/(app)/family/page.tsx — Streamlined Family Screen with Caregiver Alerts Timeline
+// Shows members, invite actions, and Caregiver Alert Escalation Timeline (Tier 1, 2, 3)
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -9,7 +8,22 @@ import { AppShell } from '@/components/layout/AppShell';
 import { BigButton } from '@/components/ui/BigButton';
 import { useTranslation } from '@/contexts/LanguageContext';
 import Link from 'next/link';
-import { Users, UserPlus, Link2, Copy, Check, Share2, Sparkles, Languages } from 'lucide-react';
+import {
+  Users,
+  UserPlus,
+  Link2,
+  Copy,
+  Check,
+  Languages,
+  BellRing,
+  Clock,
+  AlertTriangle,
+  PhoneCall,
+  CheckCircle2,
+  MessageSquare,
+  Sparkles,
+  RefreshCw,
+} from 'lucide-react';
 import { getLanguageMeta } from '@/lib/i18n/languages';
 import { isElderRole, isCaregiverRole } from '@/lib/rbac';
 
@@ -20,6 +34,20 @@ interface FamilyMember {
   language: string;
   photo_url?: string;
   is_admin?: boolean;
+}
+
+interface AlertItem {
+  id: string;
+  family_id: string;
+  profile_id: string;
+  tier: 1 | 2 | 3;
+  title: string;
+  description: string;
+  preview_type?: string;
+  preview_content?: string;
+  created_at: string;
+  profile_name?: string;
+  profile_role?: string;
 }
 
 const pastelGradients = [
@@ -35,7 +63,7 @@ function MemberAvatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' 
   const code = (name.charCodeAt(0) || 65) + (name.charCodeAt(1) || 0);
   const grad = pastelGradients[code % pastelGradients.length];
   const initial = name.trim().charAt(0).toUpperCase() || 'M';
-  const sizeClass = size === 'lg' ? 'w-14 h-14 text-xl' : size === 'sm' ? 'w-9 h-9 text-xs' : 'w-12 h-12 text-lg';
+  const sizeClass = size === 'lg' ? 'w-14 h-14 text-xl' : size === 'sm' ? 'w-8 h-8 text-xs' : 'w-12 h-12 text-lg';
 
   return (
     <div className={`${sizeClass} rounded-full bg-gradient-to-tr ${grad} flex items-center justify-center font-bold text-white flex-shrink-0 shadow-sm`}>
@@ -51,10 +79,12 @@ export default function FamilyPage() {
   const [familyId, setFamilyId] = useState('');
   const [familyName, setFamilyName] = useState('');
   const [members, setMembers] = useState<FamilyMember[]>([]);
+  const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [inviteCode, setInviteCode] = useState('');
   const [inviteLink, setInviteLink] = useState('');
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadingAlerts, setLoadingAlerts] = useState(false);
 
   useEffect(() => {
     const stored = sessionStorage.getItem('activeProfile');
@@ -64,6 +94,7 @@ export default function FamilyPage() {
     if (p.family_id) {
       setFamilyId(p.family_id);
       loadFamily(p.family_id);
+      loadAlerts(p.family_id);
     } else {
       setLoading(false);
     }
@@ -80,6 +111,19 @@ export default function FamilyPage() {
       }
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function loadAlerts(fid: string) {
+    setLoadingAlerts(true);
+    try {
+      const res = await fetch(`/api/alerts?familyId=${fid}`);
+      if (res.ok) {
+        const data = await res.json();
+        setAlerts(data.alerts || []);
+      }
+    } finally {
+      setLoadingAlerts(false);
     }
   }
 
@@ -106,8 +150,6 @@ export default function FamilyPage() {
 
   if (!profile) return null;
 
-  // Person-specific capabilities via RBAC
-  const isElder = isElderRole(profile.role);
   const isCaregiver = isCaregiverRole(profile.role, profile.is_admin);
 
   const getRoleLabel = (roleStr: string) => {
@@ -167,8 +209,146 @@ export default function FamilyPage() {
           )}
         </div>
 
+        {/* ── FEATURE 2: Caregiver Alerts & Escalations Timeline (Members' View) ── */}
+        <div className="space-y-2.5 pt-1">
+          <div className="flex items-center justify-between px-1">
+            <div className="flex items-center gap-2">
+              <BellRing size={18} className="text-[#EA8A3A]" />
+              <h3 className="font-display font-bold text-base text-[#2B2A33]">
+                {t('alerts_section_title')}
+              </h3>
+            </div>
+            <button
+              onClick={() => familyId && loadAlerts(familyId)}
+              className="p-1 rounded-lg hover:bg-black/[0.04] text-[#6B6880] transition-colors"
+              title="Refresh alerts"
+              aria-label="Refresh alerts"
+            >
+              <RefreshCw size={14} className={loadingAlerts ? 'animate-spin' : ''} />
+            </button>
+          </div>
+          <p className="text-xs text-[#6B6880] px-1">
+            {t('alerts_section_sub')}
+          </p>
+
+          {loadingAlerts ? (
+            <div className="s-card text-center py-6">
+              <p className="text-xs font-bold text-[#6B6880]">{t('loading')}</p>
+            </div>
+          ) : alerts.length === 0 ? (
+            <div className="s-card text-center py-6 bg-white/70">
+              <Sparkles size={20} className="text-[#EA8A3A] mx-auto mb-1" />
+              <p className="text-sm font-bold text-[#2B2A33]">{t('alerts_no_alerts')}</p>
+              <p className="text-xs text-[#6B6880] mt-0.5">{t('alerts_no_alerts_sub')}</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {alerts.map((alert) => {
+                const isTier1 = alert.tier === 1;
+                const isTier2 = alert.tier === 2;
+                const isTier3 = alert.tier === 3;
+
+                const colorStyles = isTier1
+                  ? {
+                      cardBg: 'bg-[#F0FDF4] border-[#BBF7D0]',
+                      badgeBg: 'bg-[#DCFCE7] text-[#166534]',
+                      badgeText: t('alerts_tier_1'),
+                      icon: <CheckCircle2 size={15} className="text-[#16A34A]" />,
+                    }
+                  : isTier2
+                  ? {
+                      cardBg: 'bg-[#FFFBEB] border-[#FDE68A]',
+                      badgeBg: 'bg-[#FEF3C7] text-[#92400E]',
+                      badgeText: t('alerts_tier_2'),
+                      icon: <AlertTriangle size={15} className="text-[#D97706]" />,
+                    }
+                  : {
+                      cardBg: 'bg-[#FEF2F2] border-[#FECACA]',
+                      badgeBg: 'bg-[#FEE2E2] text-[#991B1B]',
+                      badgeText: t('alerts_tier_3'),
+                      icon: <PhoneCall size={15} className="text-[#DC2626]" />,
+                    };
+
+                return (
+                  <div
+                    key={alert.id}
+                    className={`p-4 rounded-[22px] border ${colorStyles.cardBg} shadow-[0_2px_12px_rgba(0,0,0,0.03)] space-y-2.5 transition-all`}
+                  >
+                    {/* Header: Tier badge, Who, and Time */}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <MemberAvatar name={alert.profile_name || 'Member'} size="sm" />
+                        <div>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className={`text-[11px] font-extrabold px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${colorStyles.badgeBg}`}>
+                              {colorStyles.icon}
+                              <span>{colorStyles.badgeText}</span>
+                            </span>
+                            <span className="font-display font-bold text-sm text-[#2B2A33]">
+                              {alert.profile_name || 'Member'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <span className="text-xs text-[#6B6880] flex items-center gap-1 flex-shrink-0">
+                        <Clock size={12} />
+                        <span>
+                          {new Date(alert.created_at).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </span>
+                      </span>
+                    </div>
+
+                    {/* What happened */}
+                    <div>
+                      <h4 className="font-display font-bold text-sm text-[#2B2A33]">
+                        {alert.title}
+                      </h4>
+                      <p className="text-xs text-[#4A4754] font-medium mt-0.5 leading-relaxed">
+                        {alert.description}
+                      </p>
+                    </div>
+
+                    {/* For Tier 2 and 3: Simulated message preview */}
+                    {(isTier2 || isTier3) && alert.preview_content && (
+                      <div className="mt-2 p-3 rounded-2xl bg-white/95 border border-black/[0.06] shadow-xs space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold text-[#6B6880] flex items-center gap-1">
+                            {isTier2 ? (
+                              <>
+                                <MessageSquare size={13} className="text-[#D97706]" />
+                                <span>{t('alerts_preview_whatsapp')}</span>
+                              </>
+                            ) : (
+                              <>
+                                <PhoneCall size={13} className="text-[#DC2626]" />
+                                <span>{t('alerts_preview_call')}</span>
+                              </>
+                            )}
+                          </span>
+
+                          <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-[#92400E] border border-amber-200">
+                            {t('alerts_simulated_tag')}
+                          </span>
+                        </div>
+
+                        <p className="text-xs font-mono text-[#374151] bg-[#F9FAFB] p-2.5 rounded-xl leading-relaxed whitespace-pre-wrap break-words">
+                          {alert.preview_content}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
         {/* Family Members List: ONLY members (avatar, name, role, language) */}
-        <div className="space-y-2.5">
+        <div className="space-y-2.5 pt-2">
           <div className="flex items-center justify-between px-1">
             <h3 className="font-display font-bold text-base text-[#2B2A33]">
               {t('family_members_section')}
