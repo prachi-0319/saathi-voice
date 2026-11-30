@@ -6,6 +6,11 @@ services:
     container_name: saathi-voice
     ports:
       - "3000:3000"
+    env_file:
+      - path: .env.local
+        required: false
+      - path: .env
+        required: false
     environment:
       - NODE_ENV=production
       - PORT=3000
