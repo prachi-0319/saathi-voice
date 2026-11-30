@@ -20,6 +20,21 @@ export async function POST(req: NextRequest) {
     if (requestedProfileId) {
       profile = db.prepare('SELECT * FROM profiles WHERE id = ?').get(requestedProfileId);
     }
+
+    // If requested profile is a caregiver/child, find the elder profile in their family to simulate for
+    const familyIdToSearch = requestedFamilyId || profile?.family_id;
+    if (profile && profile.role !== 'grandparent' && profile.role !== 'parent' && familyIdToSearch) {
+      const elderInFamily = db.prepare(`
+        SELECT * FROM profiles
+        WHERE family_id = ? AND role IN ('grandparent', 'parent')
+        ORDER BY created_at ASC
+        LIMIT 1
+      `).get(familyIdToSearch);
+      if (elderInFamily) {
+        profile = elderInFamily;
+      }
+    }
+
     if (!profile) {
       // Find an elder profile or any profile in the database
       profile = db.prepare(`

@@ -33,10 +33,14 @@ export default function TalkPage() {
 
   // Proactive Morning Check-in State
   const [checkinActive, setCheckinActive] = useState(false);
+  const [checkinLoading, setCheckinLoading] = useState(true);
   const [checkinStatus, setCheckinStatus] = useState<string>('not_due');
   const [checkinAttempt, setCheckinAttempt] = useState<number>(0);
   const [checkinSubmitting, setCheckinSubmitting] = useState(false);
   const [checkinPromptSpoken, setCheckinPromptSpoken] = useState(false);
+
+  // Synchronous submission lock to prevent rapid double-tap race conditions
+  const submittingRef = useRef(false);
 
   // Use a ref so handleTranscript always sees latest checkinActive state without stale closure
   const checkinActiveRef = useRef(false);
@@ -71,7 +75,8 @@ export default function TalkPage() {
       .then(data => {
         if (data.success) {
           setCheckinStatus(data.status);
-          if (data.status === 'due' || isTestTriggered) {
+          // If elder hasn't checked in today (due or missed), or if test check-in triggered, activate check-in
+          if (data.status === 'due' || data.status === 'missed' || isTestTriggered) {
             setCheckinActive(true);
           }
         }
@@ -80,6 +85,9 @@ export default function TalkPage() {
         if (isTestTriggered) {
           setCheckinActive(true);
         }
+      })
+      .finally(() => {
+        setCheckinLoading(false);
       });
   }, [router]);
 
@@ -92,9 +100,11 @@ export default function TalkPage() {
     onTranscript: handleTranscript,
   });
 
-  // Proactive Voice Prompt: Voice speaks first if check-in is due!
+  // Proactive Voice Prompt: Voice speaks first once check-in status is verified!
   useEffect(() => {
-    if (profile && checkinActive && !checkinPromptSpoken) {
+    if (checkinLoading || !profile || checkinPromptSpoken) return;
+
+    if (checkinActive) {
       setCheckinPromptSpoken(true);
 
       const promptText = isEnglish
@@ -106,8 +116,9 @@ export default function TalkPage() {
       setResponse(promptText);
       const timer = setTimeout(() => speak(promptText), 700);
       return () => clearTimeout(timer);
-    } else if (profile && !checkinActive && !checkinPromptSpoken && checkinStatus !== 'due') {
-      // Standard friendly greeting when check-in is not due
+    } else {
+      // Standard friendly greeting when check-in is not due/done
+      setCheckinPromptSpoken(true);
       const greeting = isEnglish
         ? `Hello ${profile.name}! I am Saathi. Tap the mic and speak.`
         : isHinglish
@@ -116,7 +127,7 @@ export default function TalkPage() {
       const tTimer = setTimeout(() => speak(greeting), 600);
       return () => clearTimeout(tTimer);
     }
-  }, [profile?.id, checkinActive, checkinPromptSpoken, checkinStatus, isEnglish, isHinglish]);
+  }, [checkinLoading, profile?.id, checkinActive, checkinPromptSpoken, isEnglish, isHinglish]);
 
   async function handleTranscript(text: string) {
     if (!text || !profile) return;
@@ -216,7 +227,8 @@ export default function TalkPage() {
 
   // Handle Tap Button Check-in
   async function handleCheckInTap(intent: 'yes' | 'no' | 'not_well') {
-    if (!profile || checkinSubmitting) return;
+    if (!profile || checkinSubmitting || submittingRef.current) return;
+    submittingRef.current = true;
 
     if (intent === 'yes') {
       await submitCheckInRecord({
@@ -254,7 +266,10 @@ export default function TalkPage() {
     moodAnswer: string;
     rawText: string;
   }) {
-    if (!profile) return;
+    if (!profile) {
+      submittingRef.current = false;
+      return;
+    }
     setCheckinSubmitting(true);
     try {
       await fetch('/api/checkins', {
@@ -273,6 +288,7 @@ export default function TalkPage() {
       console.error('Failed to submit check-in:', err);
     } finally {
       setCheckinSubmitting(false);
+      submittingRef.current = false;
     }
   }
 
@@ -461,7 +477,7 @@ export default function TalkPage() {
                       {t('morning_checkin_title')}
                     </h2>
                     <p className="text-[11px] text-[#92400E] font-bold">
-                      {profile.name} • {t('checkin_status_due')}
+                      {profile.name} • {checkinStatus === 'missed' ? t('checkin_status_missed') : t('checkin_status_due')}
                     </p>
                   </div>
                 </div>

@@ -1,6 +1,7 @@
 // tests/checkin_and_tiers.test.mjs
 // Comprehensive test suite for morning check-in status logic, intent parsing,
-// caregiver alert escalation tiers, preview generators, and edge cases.
+// caregiver alert escalation tiers, preview generators, and required edge cases:
+// check-in done late, answered twice, midnight rollover, profile in a different language, no key set.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,6 +15,7 @@ import {
   timeToMinutes,
   isSameDay,
 } from '../src/lib/checkin.ts';
+import { isSarvamConfigured } from '../src/lib/sarvam.ts';
 
 describe('Feature 1: Morning Check-in Status Logic', () => {
   test('returns "not_due" when current time is earlier than scheduled check-in time', () => {
@@ -150,14 +152,24 @@ describe('Feature 1: Morning Check-in Status Logic', () => {
     });
     assert.strictEqual(statusRollOver, 'not_due');
   });
+
+  test('Time Parsing: handles 12-hour AM/PM and 24-hour times correctly', () => {
+    assert.strictEqual(timeToMinutes('08:00'), 480);
+    assert.strictEqual(timeToMinutes('8:00 AM'), 480);
+    assert.strictEqual(timeToMinutes('8:00 PM'), 1200);
+    assert.strictEqual(timeToMinutes('12:00 AM'), 0);
+    assert.strictEqual(timeToMinutes('12:00 PM'), 720);
+    assert.strictEqual(timeToMinutes('20:30'), 1230);
+  });
 });
 
 describe('Feature 1: Check-in Voice Intent Parsing Across Languages', () => {
   test('matches "yes" in English', () => {
     assert.strictEqual(parseCheckInIntent('yes', 'en-IN'), 'yes');
     assert.strictEqual(parseCheckInIntent('Yes, I took it', 'en-IN'), 'yes');
-    assert.strictEqual(parseCheckInIntent('taken medicine', 'en-IN'), 'yes');
-    assert.strictEqual(parseCheckInIntent('feeling good and done', 'en-IN'), 'yes');
+    assert.strictEqual(parseCheckInIntent('I took my medicine', 'en-IN'), 'yes');
+    assert.strictEqual(parseCheckInIntent('took medicine', 'en-IN'), 'yes');
+    assert.strictEqual(parseCheckInIntent('took my pills', 'en-IN'), 'yes');
     assert.strictEqual(parseCheckInIntent('all good', 'en-IN'), 'yes');
   });
 
@@ -170,7 +182,7 @@ describe('Feature 1: Check-in Voice Intent Parsing Across Languages', () => {
     assert.strictEqual(parseCheckInIntent('dawai kha li theek hoon', 'hi-Latn'), 'yes');
   });
 
-  test('matches "yes" in other regional languages (Gujarati, Tamil, Marathi, Bengali)', () => {
+  test('matches "yes" in other regional languages (Gujarati, Tamil, Marathi, Bengali, Telugu)', () => {
     assert.strictEqual(parseCheckInIntent('હા દવા લઈ લીધી', 'gu-IN'), 'yes');
     assert.strictEqual(parseCheckInIntent('औषध घेतले', 'mr-IN'), 'yes');
     assert.strictEqual(parseCheckInIntent('ওষুধ নিয়েছি ভালো আছি', 'bn-IN'), 'yes');
@@ -181,7 +193,9 @@ describe('Feature 1: Check-in Voice Intent Parsing Across Languages', () => {
   test('matches "no" in English', () => {
     assert.strictEqual(parseCheckInIntent('no', 'en-IN'), 'no');
     assert.strictEqual(parseCheckInIntent('not yet', 'en-IN'), 'no');
+    assert.strictEqual(parseCheckInIntent('not taken', 'en-IN'), 'no');
     assert.strictEqual(parseCheckInIntent('haven\'t taken yet', 'en-IN'), 'no');
+    assert.strictEqual(parseCheckInIntent('did not take', 'en-IN'), 'no');
     assert.strictEqual(parseCheckInIntent('forgot to take it', 'en-IN'), 'no');
   });
 
@@ -193,16 +207,21 @@ describe('Feature 1: Check-in Voice Intent Parsing Across Languages', () => {
     assert.strictEqual(parseCheckInIntent('nahin', 'hi-Latn'), 'no');
   });
 
-  test('matches "not_well" in English', () => {
+  test('matches "not_well" in English without swallowing negated good/fine words', () => {
     assert.strictEqual(parseCheckInIntent('not feeling well', 'en-IN'), 'not_well');
     assert.strictEqual(parseCheckInIntent('feeling sick today', 'en-IN'), 'not_well');
     assert.strictEqual(parseCheckInIntent('i have a headache and feel dizzy', 'en-IN'), 'not_well');
     assert.strictEqual(parseCheckInIntent('unwell', 'en-IN'), 'not_well');
+    assert.strictEqual(parseCheckInIntent('not good', 'en-IN'), 'not_well');
+    assert.strictEqual(parseCheckInIntent('not fine', 'en-IN'), 'not_well');
+    assert.strictEqual(parseCheckInIntent('not well', 'en-IN'), 'not_well');
   });
 
   test('matches "not_well" in Hindi & Hinglish', () => {
     assert.strictEqual(parseCheckInIntent('तबीयत ठीक नहीं है', 'hi-IN'), 'not_well');
     assert.strictEqual(parseCheckInIntent('बुखार और दर्द है', 'hi-IN'), 'not_well');
+    assert.strictEqual(parseCheckInIntent('theek nahi hoon', 'hi-Latn'), 'not_well');
+    assert.strictEqual(parseCheckInIntent('achha nahi lag raha', 'hi-Latn'), 'not_well');
     assert.strictEqual(parseCheckInIntent('tabiyat kharab hai', 'hi-Latn'), 'not_well');
     assert.strictEqual(parseCheckInIntent('chakkar aa rahe hain', 'hi-Latn'), 'not_well');
   });
@@ -217,10 +236,11 @@ describe('Feature 1: Check-in Voice Intent Parsing Across Languages', () => {
 });
 
 describe('Feature 2: Caregiver Alert Preview & Escalation Tiers', () => {
-  test('Rule Tier 1 (Routine): Check-in completed', () => {
+  test('Rule Tier 1 (Routine): Check-in completed with medicine confirmed', () => {
     const alert = evaluateAlertTier({
       checkInStatus: 'done',
       medicineAnswer: 'yes',
+      minutesSinceScheduled: 10,
     });
     assert.ok(alert);
     assert.strictEqual(alert.tier, 1);
@@ -228,11 +248,23 @@ describe('Feature 2: Caregiver Alert Preview & Escalation Tiers', () => {
     assert.ok(alert.description.includes('Medicine confirmed'));
   });
 
+  test('Rule Tier 1: Check-in completed within 60m grace window even if medicine not yet taken', () => {
+    const alert = evaluateAlertTier({
+      checkInStatus: 'done',
+      medicineAnswer: 'no',
+      minutesSinceScheduled: 20, // < 60 minutes
+    });
+    assert.ok(alert);
+    assert.strictEqual(alert.tier, 1);
+    assert.strictEqual(alert.title, 'Routine Check-in Completed');
+    assert.ok(alert.description.includes('Logged elder response'));
+  });
+
   test('Rule Tier 2 (Nudge): Medicine not confirmed 60 minutes after scheduled time', () => {
     const alert = evaluateAlertTier({
       checkInStatus: 'done',
       medicineAnswer: 'no',
-      minutesSinceScheduled: 65,
+      minutesSinceScheduled: 65, // >= 60 minutes
     });
     assert.ok(alert);
     assert.strictEqual(alert.tier, 2);
@@ -296,22 +328,75 @@ describe('Feature 2: Caregiver Alert Preview & Escalation Tiers', () => {
   });
 });
 
-describe('Feature 1: Family Feed Message Formatter', () => {
-  test('formats positive check-in update for family feed in English & Hindi', () => {
+describe('Feature 1: Family Feed Message Formatter & Multilingual Independence', () => {
+  test('Edge Case: "profile in a different language" generates feed updates in each profile language', () => {
+    // English
     const msgEn = generateCheckInFeedMessage('Dadu', 'yes', 'fine', 'en-IN');
     assert.strictEqual(msgEn, 'Dadu took morning medicine and feels fine.');
 
+    // Hindi
     const msgHi = generateCheckInFeedMessage('दादू', 'yes', 'fine', 'hi-IN');
     assert.ok(msgHi.includes('सुबह की दवाई ले ली'));
+
+    // Hinglish
+    const msgHinglish = generateCheckInFeedMessage('Dadu', 'yes', 'fine', 'hi-Latn');
+    assert.ok(msgHinglish.includes('subah ki dawai le li hai'));
+
+    // Tamil
+    const msgTa = generateCheckInFeedMessage('தாத்தா', 'yes', 'fine', 'ta-IN');
+    assert.ok(msgTa.includes('மருந்து சாப்பிட்டார்'));
+
+    // Telugu
+    const msgTe = generateCheckInFeedMessage('తాతగారు', 'yes', 'fine', 'te-IN');
+    assert.ok(msgTe.includes('మందులు వేసుకున్నారు'));
+
+    // Gujarati
+    const msgGu = generateCheckInFeedMessage('દાદા', 'yes', 'fine', 'gu-IN');
+    assert.ok(msgGu.includes('સવારની દવા લઈ લીધી'));
+
+    // Marathi
+    const msgMr = generateCheckInFeedMessage('आजोबा', 'yes', 'fine', 'mr-IN');
+    assert.ok(msgMr.includes('सकाळचे औषध घेतले'));
+
+    // Bengali
+    const msgBn = generateCheckInFeedMessage('দাদু', 'yes', 'fine', 'bn-IN');
+    assert.ok(msgBn.includes('সকালের ওষুধ নিয়েছেন'));
   });
 
-  test('formats unconfirmed medicine update for family feed', () => {
+  test('formats unconfirmed medicine update for family feed across languages', () => {
     const msgEn = generateCheckInFeedMessage('Dadu', 'no', 'fine', 'en-IN');
     assert.strictEqual(msgEn, 'Dadu reported that morning medicine has not been taken yet.');
+
+    const msgTa = generateCheckInFeedMessage('தாத்தா', 'no', 'fine', 'ta-IN');
+    assert.ok(msgTa.includes('இன்னும் காலை மருந்து சாப்பிடவில்லை'));
   });
 
-  test('formats unwell mood update for family feed', () => {
+  test('formats unwell mood update for family feed across languages', () => {
     const msgEn = generateCheckInFeedMessage('Dadu', 'no', 'not_well', 'en-IN');
     assert.strictEqual(msgEn, 'Dadu is not feeling well this morning.');
+
+    const msgTe = generateCheckInFeedMessage('తాతగారు', 'no', 'not_well', 'te-IN');
+    assert.ok(msgTe.includes('ఆరోగ్యం ఈ ఉదయం బాగోలేదు'));
+  });
+});
+
+describe('Feature 1: Keyless Mode Fallback Handling', () => {
+  test('Edge Case: "no key set" reports unconfigured and enables keyless fallback', () => {
+    const prevKey = process.env.SARVAM_API_KEY;
+    try {
+      delete process.env.SARVAM_API_KEY;
+      assert.strictEqual(isSarvamConfigured(), false);
+
+      process.env.SARVAM_API_KEY = '';
+      assert.strictEqual(isSarvamConfigured(), false);
+
+      process.env.SARVAM_API_KEY = '   ';
+      assert.strictEqual(isSarvamConfigured(), false);
+
+      process.env.SARVAM_API_KEY = 'your_sarvam_api_key_here';
+      assert.strictEqual(isSarvamConfigured(), false);
+    } finally {
+      process.env.SARVAM_API_KEY = prevKey;
+    }
   });
 });

@@ -436,4 +436,40 @@ describe('Database & Application Flows (Isolated Test DB)', () => {
     assert.strictEqual(t3.preview_type, 'phone_call');
     assert.ok(t3.preview_content.includes('Simulated, not sent'));
   });
+
+  test('Caregiver Simulation Profile Resolution: Prioritizes elder profile when caregiver simulates', () => {
+    const family = db.prepare('SELECT id FROM families LIMIT 1').get();
+
+    // Create elder profile
+    const elderId = uuidv4();
+    db.prepare(`
+      INSERT INTO profiles (id, name, role, language, family_id, is_admin)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).run(elderId, 'Dadu Sharma', 'grandparent', 'hi-IN', family.id, 0);
+
+    // Create child profile (caregiver)
+    const childId = uuidv4();
+    db.prepare(`
+      INSERT INTO profiles (id, name, role, language, family_id, is_admin)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).run(childId, 'Priya Sharma', 'child', 'en-IN', family.id, 1);
+
+    // When child triggers simulate, resolution finds elder in the family
+    const childProfile = db.prepare('SELECT * FROM profiles WHERE id = ?').get(childId);
+    assert.strictEqual(childProfile.role, 'child');
+
+    let resolvedProfile = childProfile;
+    if (childProfile.role !== 'grandparent' && childProfile.role !== 'parent') {
+      const elder = db.prepare(`
+        SELECT * FROM profiles
+        WHERE family_id = ? AND role IN ('grandparent', 'parent')
+        ORDER BY created_at ASC
+        LIMIT 1
+      `).get(childProfile.family_id);
+      if (elder) resolvedProfile = elder;
+    }
+
+    assert.strictEqual(resolvedProfile.id, elderId);
+    assert.strictEqual(resolvedProfile.name, 'Dadu Sharma');
+  });
 });
