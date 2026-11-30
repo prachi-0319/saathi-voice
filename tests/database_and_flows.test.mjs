@@ -438,21 +438,25 @@ describe('Database & Application Flows (Isolated Test DB)', () => {
   });
 
   test('Caregiver Simulation Profile Resolution: Prioritizes elder profile when caregiver simulates', () => {
-    const family = db.prepare('SELECT id FROM families LIMIT 1').get();
+    const testFamilyId = uuidv4();
+    const user = db.prepare('SELECT id FROM users LIMIT 1').get();
+    db.prepare('INSERT INTO families (id, name, creator_user_id) VALUES (?, ?, ?)').run(
+      testFamilyId, 'Resolution Test Parivar', user.id
+    );
 
     // Create elder profile
     const elderId = uuidv4();
     db.prepare(`
       INSERT INTO profiles (id, name, role, language, family_id, is_admin)
       VALUES (?, ?, ?, ?, ?, ?)
-    `).run(elderId, 'Dadu Sharma', 'grandparent', 'hi-IN', family.id, 0);
+    `).run(elderId, 'Dadu Sharma', 'grandparent', 'hi-IN', testFamilyId, 0);
 
     // Create child profile (caregiver)
     const childId = uuidv4();
     db.prepare(`
       INSERT INTO profiles (id, name, role, language, family_id, is_admin)
       VALUES (?, ?, ?, ?, ?, ?)
-    `).run(childId, 'Priya Sharma', 'child', 'en-IN', family.id, 1);
+    `).run(childId, 'Priya Sharma', 'child', 'en-IN', testFamilyId, 1);
 
     // When child triggers simulate, resolution finds elder in the family
     const childProfile = db.prepare('SELECT * FROM profiles WHERE id = ?').get(childId);
