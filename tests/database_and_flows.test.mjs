@@ -40,6 +40,7 @@ describe('Database & Application Flows (Isolated Test DB)', () => {
         family_id TEXT,
         user_id TEXT,
         is_admin INTEGER NOT NULL DEFAULT 0,
+        checkin_time TEXT NOT NULL DEFAULT '08:00',
         created_at TEXT NOT NULL DEFAULT (datetime('now')),
         FOREIGN KEY (family_id) REFERENCES families(id),
         FOREIGN KEY (user_id) REFERENCES users(id)
@@ -93,6 +94,31 @@ describe('Database & Application Flows (Isolated Test DB)', () => {
         created_at TEXT NOT NULL DEFAULT (datetime('now')),
         FOREIGN KEY (profile_id) REFERENCES profiles(id),
         FOREIGN KEY (family_id) REFERENCES families(id)
+      );
+
+      CREATE TABLE checkins (
+        id TEXT PRIMARY KEY,
+        profile_id TEXT NOT NULL,
+        time TEXT NOT NULL,
+        medicine_answer TEXT NOT NULL,
+        mood_answer TEXT NOT NULL,
+        raw_text TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        FOREIGN KEY (profile_id) REFERENCES profiles(id)
+      );
+
+      CREATE TABLE alerts (
+        id TEXT PRIMARY KEY,
+        family_id TEXT NOT NULL,
+        profile_id TEXT NOT NULL,
+        tier INTEGER NOT NULL,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL,
+        preview_type TEXT,
+        preview_content TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        FOREIGN KEY (family_id) REFERENCES families(id),
+        FOREIGN KEY (profile_id) REFERENCES profiles(id)
       );
     `);
   });
@@ -328,5 +354,86 @@ describe('Database & Application Flows (Isolated Test DB)', () => {
     assert.ok(invite);
     const isExpired = new Date(invite.expires_at) < new Date();
     assert.strictEqual(isExpired, true, 'Invite should be detected as expired');
+  });
+
+  test('Check-in Flow: Stores check-in in data layer and posts update to family feed', () => {
+    const family = db.prepare('SELECT id FROM families LIMIT 1').get();
+    const profile = db.prepare('SELECT id, name FROM profiles WHERE family_id = ? LIMIT 1').get(family.id);
+
+    const checkinId = uuidv4();
+    const nowIso = new Date().toISOString();
+    const nowTime = '08:15';
+
+    // Store check-in
+    db.prepare(`
+      INSERT INTO checkins (id, profile_id, time, medicine_answer, mood_answer, raw_text, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(checkinId, profile.id, nowTime, 'yes', 'fine', 'haan goli le li theek hoon', nowIso);
+
+    const record = db.prepare('SELECT * FROM checkins WHERE id = ?').get(checkinId);
+    assert.ok(record);
+    assert.strictEqual(record.profile_id, profile.id);
+    assert.strictEqual(record.medicine_answer, 'yes');
+    assert.strictEqual(record.mood_answer, 'fine');
+    assert.strictEqual(record.raw_text, 'haan goli le li theek hoon');
+
+    // Post to family feed
+    const feedText = `${profile.name} took morning medicine and feels fine.`;
+    const msgId = uuidv4();
+    db.prepare(`
+      INSERT INTO messages (id, from_profile_id, to_family_id, content, type, created_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).run(msgId, profile.id, family.id, feedText, 'text', nowIso);
+
+    const feedMsg = db.prepare('SELECT * FROM messages WHERE id = ?').get(msgId);
+    assert.ok(feedMsg);
+    assert.strictEqual(feedMsg.content, feedText);
+  });
+
+  test('Caregiver Alerts Flow: Stores Tier 1, 2, and 3 alerts with preview payloads', () => {
+    const family = db.prepare('SELECT id FROM families LIMIT 1').get();
+    const profile = db.prepare('SELECT id, name FROM profiles WHERE family_id = ? LIMIT 1').get(family.id);
+
+    const nowIso = new Date().toISOString();
+
+    // Tier 1 (Routine)
+    const t1Id = uuidv4();
+    db.prepare(`
+      INSERT INTO alerts (id, family_id, profile_id, tier, title, description, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(t1Id, family.id, profile.id, 1, 'Routine Check-in Completed', 'Check-in completed successfully', nowIso);
+
+    // Tier 2 (Nudge with WhatsApp/SMS preview)
+    const t2Id = uuidv4();
+    const t2Preview = `[Simulated WhatsApp/SMS] ⚠️ Saathi Nudge: ${profile.name} missed morning check-in. (Simulated, not sent)`;
+    db.prepare(`
+      INSERT INTO alerts (id, family_id, profile_id, tier, title, description, preview_type, preview_content, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(t2Id, family.id, profile.id, 2, 'Caregiver Nudge (Missed Check-in)', 'Elder missed check-in window', 'whatsapp_sms', t2Preview, nowIso);
+
+    // Tier 3 (Emergency with call script preview)
+    const t3Id = uuidv4();
+    const t3Preview = `[Simulated Automated Call Script] 🚨 Emergency alert for Family. ${profile.name} pressed SOS. (Simulated, not sent)`;
+    db.prepare(`
+      INSERT INTO alerts (id, family_id, profile_id, tier, title, description, preview_type, preview_content, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(t3Id, family.id, profile.id, 3, 'Emergency SOS Alert', 'SOS triggered', 'phone_call', t3Preview, nowIso);
+
+    // Query alerts
+    const alerts = db.prepare('SELECT * FROM alerts WHERE family_id = ? ORDER BY tier ASC').all(family.id);
+    assert.strictEqual(alerts.length >= 3, true);
+
+    const t1 = alerts.find(a => a.tier === 1);
+    const t2 = alerts.find(a => a.tier === 2);
+    const t3 = alerts.find(a => a.tier === 3);
+
+    assert.ok(t1);
+    assert.ok(t2);
+    assert.strictEqual(t2.preview_type, 'whatsapp_sms');
+    assert.ok(t2.preview_content.includes('Simulated, not sent'));
+
+    assert.ok(t3);
+    assert.strictEqual(t3.preview_type, 'phone_call');
+    assert.ok(t3.preview_content.includes('Simulated, not sent'));
   });
 });

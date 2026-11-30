@@ -23,7 +23,32 @@ export interface Profile {
   family_id?: string;
   user_id?: string;
   is_admin: boolean;
+  checkin_time?: string;
   created_at: string;
+}
+
+export interface CheckIn {
+  id: string;
+  profile_id: string;
+  time: string;
+  medicine_answer: 'yes' | 'no' | 'unclear';
+  mood_answer: 'fine' | 'not_well' | 'unclear';
+  raw_text?: string;
+  created_at: string;
+  profile_name?: string;
+}
+
+export interface Alert {
+  id: string;
+  family_id: string;
+  profile_id: string;
+  tier: 1 | 2 | 3;
+  title: string;
+  description: string;
+  preview_type?: 'whatsapp_sms' | 'phone_call' | null;
+  preview_content?: string;
+  created_at: string;
+  profile_name?: string;
 }
 
 export interface Invite {
