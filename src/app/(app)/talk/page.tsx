@@ -1,6 +1,6 @@
 'use client';
-// src/app/(app)/talk/page.tsx — Main voice interface
-import { useState, useEffect } from 'react';
+// src/app/(app)/talk/page.tsx — Main voice interface with Proactive Morning Check-in
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useVoice } from '@/components/voice/useVoice';
 import { MicButton } from '@/components/voice/MicButton';
@@ -8,7 +8,8 @@ import { ResponseCard } from '@/components/voice/ResponseCard';
 import { AppShell } from '@/components/layout/AppShell';
 import { useTranslation } from '@/contexts/LanguageContext';
 import { parseIntent } from '@/lib/intent';
-import { Pill, Users, AlertCircle, ChevronRight, Mic } from 'lucide-react';
+import { parseCheckInIntent } from '@/lib/checkin';
+import { Pill, Users, AlertCircle, ChevronRight, Mic, Sun, CheckCircle2, XCircle, HeartHandshake, Sparkles, RotateCcw } from 'lucide-react';
 
 interface Profile {
   id: string;
@@ -17,6 +18,7 @@ interface Profile {
   language: string;
   family_id?: string;
   is_admin: boolean;
+  checkin_time?: string;
 }
 
 export default function TalkPage() {
@@ -28,6 +30,19 @@ export default function TalkPage() {
   const [isError, setIsError] = useState(false);
   const [noKeyNotice, setNoKeyNotice] = useState(false);
   const [isNoKeyMode, setIsNoKeyMode] = useState(false);
+
+  // Proactive Morning Check-in State
+  const [checkinActive, setCheckinActive] = useState(false);
+  const [checkinStatus, setCheckinStatus] = useState<string>('not_due');
+  const [checkinAttempt, setCheckinAttempt] = useState<number>(0);
+  const [checkinSubmitting, setCheckinSubmitting] = useState(false);
+  const [checkinPromptSpoken, setCheckinPromptSpoken] = useState(false);
+
+  // Use a ref so handleTranscript always sees latest checkinActive state without stale closure
+  const checkinActiveRef = useRef(false);
+  checkinActiveRef.current = checkinActive;
+  const checkinAttemptRef = useRef(0);
+  checkinAttemptRef.current = checkinAttempt;
 
   useEffect(() => {
     const stored = sessionStorage.getItem('activeProfile');
@@ -44,6 +59,28 @@ export default function TalkPage() {
         }
       })
       .catch(() => {});
+
+    // Check Check-in Status
+    const isTestTriggered = sessionStorage.getItem('saathi_test_checkin') === 'true';
+    if (isTestTriggered) {
+      sessionStorage.removeItem('saathi_test_checkin');
+    }
+
+    fetch(`/api/checkins?profileId=${p.id}`)
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          setCheckinStatus(data.status);
+          if (data.status === 'due' || isTestTriggered) {
+            setCheckinActive(true);
+          }
+        }
+      })
+      .catch(() => {
+        if (isTestTriggered) {
+          setCheckinActive(true);
+        }
+      });
   }, [router]);
 
   const activeLang = profile?.language || language || 'hi-IN';
@@ -55,12 +92,44 @@ export default function TalkPage() {
     onTranscript: handleTranscript,
   });
 
+  // Proactive Voice Prompt: Voice speaks first if check-in is due!
+  useEffect(() => {
+    if (profile && checkinActive && !checkinPromptSpoken) {
+      setCheckinPromptSpoken(true);
+
+      const promptText = isEnglish
+        ? `Good morning ${profile.name}! Did you take your morning medicine? And how are you feeling?`
+        : isHinglish
+        ? `Namaste ${profile.name} ji, subah ho gayi! Kya aapne subah ki dawai le li? Aur tabiyat kaisi hai?`
+        : `सुप्रभात ${profile.name} जी! क्या आपने सुबह की दवाई ले ली? और आपकी तबीयत कैसी है?`;
+
+      setResponse(promptText);
+      const timer = setTimeout(() => speak(promptText), 700);
+      return () => clearTimeout(timer);
+    } else if (profile && !checkinActive && !checkinPromptSpoken && checkinStatus !== 'due') {
+      // Standard friendly greeting when check-in is not due
+      const greeting = isEnglish
+        ? `Hello ${profile.name}! I am Saathi. Tap the mic and speak.`
+        : isHinglish
+        ? `Namaste ${profile.name} ji! Main Saathi hoon. Mic dabaiye aur boliye.`
+        : `नमस्ते ${profile.name} जी! मैं साथी हूँ। माइक दबाइए और बोलिए।`;
+      const tTimer = setTimeout(() => speak(greeting), 600);
+      return () => clearTimeout(tTimer);
+    }
+  }, [profile?.id, checkinActive, checkinPromptSpoken, checkinStatus, isEnglish, isHinglish]);
+
   async function handleTranscript(text: string) {
     if (!text || !profile) return;
     setCurrentTranscript(text);
     setIsError(false);
 
-    // Speak "one moment" immediately in appropriate language
+    // If Morning Check-in is active, prioritize check-in intent parsing
+    if (checkinActiveRef.current) {
+      await handleCheckInResponse(text);
+      return;
+    }
+
+    // Standard talk flows
     const thinking = isEnglish
       ? 'One moment...'
       : isHinglish
@@ -90,6 +159,120 @@ export default function TalkPage() {
       default:
         await handleAsk(text, activeLang);
         break;
+    }
+  }
+
+  // Handle Check-in Voice Response
+  async function handleCheckInResponse(spokenText: string) {
+    const intent = parseCheckInIntent(spokenText, activeLang);
+
+    if (intent === 'yes') {
+      await submitCheckInRecord({
+        medicineAnswer: 'yes',
+        moodAnswer: 'fine',
+        rawText: spokenText,
+      });
+      const reply = t('checkin_success_yes');
+      setResponse(reply);
+      await speak(reply);
+    } else if (intent === 'no') {
+      await submitCheckInRecord({
+        medicineAnswer: 'no',
+        moodAnswer: 'fine',
+        rawText: spokenText,
+      });
+      const reply = t('checkin_success_no');
+      setResponse(reply);
+      await speak(reply);
+    } else if (intent === 'not_well') {
+      await submitCheckInRecord({
+        medicineAnswer: 'no',
+        moodAnswer: 'not_well',
+        rawText: spokenText,
+      });
+      const reply = t('checkin_success_not_well');
+      setResponse(reply);
+      await speak(reply);
+    } else {
+      // Unclear intent: Rule: anything unclear is asked once more, then logged as "unclear"
+      if (checkinAttemptRef.current === 0) {
+        setCheckinAttempt(1);
+        const retryPrompt = t('checkin_unclear_retry');
+        setResponse(retryPrompt);
+        await speak(retryPrompt);
+      } else {
+        // Second unclear attempt -> log as unclear
+        await submitCheckInRecord({
+          medicineAnswer: 'unclear',
+          moodAnswer: 'unclear',
+          rawText: spokenText,
+        });
+        const reply = t('checkin_unclear_logged');
+        setResponse(reply);
+        await speak(reply);
+      }
+    }
+  }
+
+  // Handle Tap Button Check-in
+  async function handleCheckInTap(intent: 'yes' | 'no' | 'not_well') {
+    if (!profile || checkinSubmitting) return;
+
+    if (intent === 'yes') {
+      await submitCheckInRecord({
+        medicineAnswer: 'yes',
+        moodAnswer: 'fine',
+        rawText: 'Tapped: Yes, took medicine',
+      });
+      const reply = t('checkin_success_yes');
+      setResponse(reply);
+      await speak(reply);
+    } else if (intent === 'no') {
+      await submitCheckInRecord({
+        medicineAnswer: 'no',
+        moodAnswer: 'fine',
+        rawText: 'Tapped: No, not yet',
+      });
+      const reply = t('checkin_success_no');
+      setResponse(reply);
+      await speak(reply);
+    } else {
+      await submitCheckInRecord({
+        medicineAnswer: 'no',
+        moodAnswer: 'not_well',
+        rawText: 'Tapped: Not feeling well',
+      });
+      const reply = t('checkin_success_not_well');
+      setResponse(reply);
+      await speak(reply);
+    }
+  }
+
+  // Save check-in to API and update local status
+  async function submitCheckInRecord(params: {
+    medicineAnswer: string;
+    moodAnswer: string;
+    rawText: string;
+  }) {
+    if (!profile) return;
+    setCheckinSubmitting(true);
+    try {
+      await fetch('/api/checkins', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          profileId: profile.id,
+          medicineAnswer: params.medicineAnswer,
+          moodAnswer: params.moodAnswer,
+          rawText: params.rawText,
+        }),
+      });
+      setCheckinActive(false);
+      setCheckinStatus('done');
+    } catch (err) {
+      console.error('Failed to submit check-in:', err);
+    } finally {
+      setCheckinSubmitting(false);
     }
   }
 
@@ -250,25 +433,12 @@ export default function TalkPage() {
     }
   }
 
-  // Friendly greeting on mount
-  useEffect(() => {
-    if (profile) {
-      const greeting = isEnglish
-        ? `Hello ${profile.name}! I am Saathi. Tap the mic and speak.`
-        : isHinglish
-        ? `Namaste ${profile.name} ji! Main Saathi hoon. Mic dabaiye aur boliye.`
-        : `नमस्ते ${profile.name} जी! मैं साथी हूँ। माइक दबाइए और बोलिए।`;
-      const tTimer = setTimeout(() => speak(greeting), 600);
-      return () => clearTimeout(tTimer);
-    }
-  }, [profile?.id, isEnglish, isHinglish]);
-
   if (!profile) return null;
 
   return (
     <AppShell profileName={profile.name} onBack={() => router.push('/home')} title={t('app_title')} accent="accent-lavender">
       <div className="flex flex-col items-center justify-between min-h-[calc(100vh-175px)] pb-2">
-        {/* Top: Notice & "Tap and speak" */}
+        {/* Top: Notice, Proactive Banner or "Tap and speak" */}
         <div className="w-full text-center pt-1 mb-2">
           {/* Keyless Mode Friendly Notice */}
           {isNoKeyMode && (
@@ -278,21 +448,115 @@ export default function TalkPage() {
             </div>
           )}
 
-          <p className="font-display font-extrabold text-2xl sm:text-3xl text-[#2B2A33] tracking-tight">
-            {t('tap_and_speak')}
-          </p>
-          <p className="text-xs sm:text-sm text-[#6B6880] font-medium mt-0.5">
-            {t('tap_mic_sub')}
-          </p>
+          {/* ── FEATURE 1: Gentle Morning Check-in Banner & 3 Big Tap Buttons ── */}
+          {checkinActive ? (
+            <div className="w-full p-4 mb-3 rounded-[26px] bg-gradient-to-b from-[#FFFDF7] to-[#FFF6E6] border-2 border-[#FED7AA] shadow-[0_6px_24px_rgba(234,138,58,0.12)] text-left transition-all">
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-full bg-[#FEF3C7] text-[#D97706] flex items-center justify-center shadow-xs">
+                    <Sun size={18} className="animate-pulse" />
+                  </div>
+                  <div>
+                    <h2 className="font-display font-extrabold text-base text-[#2B2A33] leading-tight">
+                      {t('morning_checkin_title')}
+                    </h2>
+                    <p className="text-[11px] text-[#92400E] font-bold">
+                      {profile.name} • {t('checkin_status_due')}
+                    </p>
+                  </div>
+                </div>
+
+                {isNoKeyMode && (
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100/90 text-[#92400E] border border-amber-200">
+                    Voice key not set
+                  </span>
+                )}
+              </div>
+
+              <p className="text-xs sm:text-sm text-[#4A4754] font-medium leading-relaxed my-2">
+                {t('morning_checkin_banner_sub')}
+              </p>
+
+              {checkinAttempt === 1 && (
+                <div className="mb-2 p-2 rounded-xl bg-[#FEF3C7] text-[#92400E] text-xs font-semibold">
+                  ⚠️ {t('checkin_unclear_retry')}
+                </div>
+              )}
+
+              {/* 3 Big Tap Buttons: Yes / No / Not feeling well */}
+              <div className="space-y-2 pt-1">
+                {/* 1. Big Yes Button (Sage) */}
+                <button
+                  onClick={() => handleCheckInTap('yes')}
+                  disabled={checkinSubmitting}
+                  className="w-full p-3 rounded-2xl bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#166534] font-display font-bold text-base flex items-center justify-between shadow-sm active:scale-[0.98] transition-all min-h-[52px]"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <CheckCircle2 size={22} className="text-[#16A34A]" />
+                    <span>{t('checkin_btn_yes')}</span>
+                  </span>
+                  <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-white/80 text-[#166534]">
+                    Tap / Voice
+                  </span>
+                </button>
+
+                {/* 2. Big No Button (Peach / Butter) */}
+                <button
+                  onClick={() => handleCheckInTap('no')}
+                  disabled={checkinSubmitting}
+                  className="w-full p-3 rounded-2xl bg-[#FEF3C7] hover:bg-[#FDE68A] text-[#92400E] font-display font-bold text-base flex items-center justify-between shadow-sm active:scale-[0.98] transition-all min-h-[52px]"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <XCircle size={22} className="text-[#D97706]" />
+                    <span>{t('checkin_btn_no')}</span>
+                  </span>
+                  <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-white/80 text-[#92400E]">
+                    Tap / Voice
+                  </span>
+                </button>
+
+                {/* 3. Big Not Feeling Well Button (Coral / Lavender) */}
+                <button
+                  onClick={() => handleCheckInTap('not_well')}
+                  disabled={checkinSubmitting}
+                  className="w-full p-3 rounded-2xl bg-[#FEE2E2] hover:bg-[#FECACA] text-[#991B1B] font-display font-bold text-base flex items-center justify-between shadow-sm active:scale-[0.98] transition-all min-h-[52px]"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <HeartHandshake size={22} className="text-[#DC2626]" />
+                    <span>{t('checkin_btn_not_well')}</span>
+                  </span>
+                  <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-white/80 text-[#991B1B]">
+                    Tap / Voice
+                  </span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              {checkinStatus === 'done' && (
+                <div className="mb-2 px-3 py-1.5 rounded-full bg-[#F0FDF4] text-[#16A34A] text-xs font-bold inline-flex items-center gap-1.5 shadow-xs">
+                  <CheckCircle2 size={14} />
+                  <span>{t('checkin_status_done')}</span>
+                </div>
+              )}
+
+              <p className="font-display font-extrabold text-2xl sm:text-3xl text-[#2B2A33] tracking-tight">
+                {t('tap_and_speak')}
+              </p>
+              <p className="text-xs sm:text-sm text-[#6B6880] font-medium mt-0.5">
+                {t('tap_mic_sub')}
+              </p>
+            </>
+          )}
         </div>
 
         {/* Center: Giant Microphone Button & Spoken Response */}
         <div className="my-auto w-full flex flex-col items-center py-2">
           <MicButton state={state} onToggle={toggleListening} size="giant" />
 
-          {/* Response bubble when speaking/processing/transcribing */}
+          {/* Spoken Response bubble */}
           {(response || currentTranscript || state !== 'idle') && (
-            <div className="w-full max-w-sm px-1 mt-7">
+            <div className="w-full max-w-sm px-1 mt-6">
               <ResponseCard
                 text={response}
                 transcript={currentTranscript}

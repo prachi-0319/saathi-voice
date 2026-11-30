@@ -9,7 +9,7 @@ import { AppShell } from '@/components/layout/AppShell';
 import { useTranslation } from '@/contexts/LanguageContext';
 import { useVoice } from '@/components/voice/useVoice';
 import { MicButton } from '@/components/voice/MicButton';
-import { MessageSquare, Send, AlertCircle, Mic, Clock, Sparkles } from 'lucide-react';
+import { MessageSquare, Send, AlertCircle, Mic, Clock, Sparkles, Sun } from 'lucide-react';
 
 interface Message {
   id: string;
@@ -193,15 +193,18 @@ export default function FeedPage() {
           ) : (
             <div className="space-y-3">
               {messages.map(msg => {
-                const isEmergency = msg.type === 'emergency';
+                const isEmergency = msg.type === 'emergency' || /EMERGENCY SOS/i.test(msg.content);
                 const isVoice = msg.type === 'voice';
+                const isCheckin = msg.type === 'checkin' || /medicine and feels fine|सुबह की दवाई|morning medicine|check-in/i.test(msg.content);
 
                 return (
                   <div
                     key={msg.id}
                     className={`p-4 rounded-[22px] transition-all ${
                       isEmergency
-                        ? 'bg-[#FEF2F2] shadow-[0_4px_16px_rgba(239,68,68,0.12)]'
+                        ? 'bg-[#FEF2F2] border border-red-200 shadow-[0_4px_16px_rgba(239,68,68,0.12)]'
+                        : isCheckin
+                        ? 'bg-[#F0FDF4] border border-emerald-200/80 shadow-[0_2px_12px_rgba(34,197,94,0.06)]'
                         : 's-card'
                     }`}
                   >
@@ -226,6 +229,13 @@ export default function FeedPage() {
                           <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-xs font-bold mt-1">
                             <AlertCircle size={12} />
                             <span>{t('emergency_alert_badge')}</span>
+                          </div>
+                        )}
+
+                        {isCheckin && !isEmergency && (
+                          <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold mt-1">
+                            <Sun size={12} className="text-amber-500" />
+                            <span>Morning Check-in</span>
                           </div>
                         )}
 

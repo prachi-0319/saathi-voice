@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation';
 import { AppShell } from '@/components/layout/AppShell';
 import { useTranslation } from '@/contexts/LanguageContext';
 import { useAppearance, FontScale, FONT_SCALE_LABELS } from '@/contexts/AppearanceContext';
-import { User, Languages, Users, Type, Eye, Check, LogOut, ArrowRight, UserPlus, Link2, Shield } from 'lucide-react';
+import { User, Languages, Users, Type, Eye, Check, LogOut, ArrowRight, UserPlus, Link2, Shield, Sun, Clock } from 'lucide-react';
 import Link from 'next/link';
 
 interface Profile {
@@ -18,6 +18,7 @@ interface Profile {
   language: string;
   family_id?: string;
   is_admin: boolean;
+  checkin_time?: string;
 }
 
 const pastelGradients = [
@@ -39,12 +40,16 @@ export default function ProfilePage() {
   const [user, setUser] = useState<any>(null);
   const [familyName, setFamilyName] = useState('');
   const [updatingLang, setUpdatingLang] = useState(false);
+  const [checkinTime, setCheckinTime] = useState('08:00');
+  const [savingTime, setSavingTime] = useState(false);
+  const [timeSaved, setTimeSaved] = useState(false);
 
   useEffect(() => {
     const stored = sessionStorage.getItem('activeProfile');
     if (!stored) { router.push('/home'); return; }
     const p = JSON.parse(stored);
     setProfile(p);
+    setCheckinTime(p.checkin_time || '08:00');
 
     async function fetchMe() {
       try {
@@ -68,6 +73,30 @@ export default function ProfilePage() {
       setProfile({ ...profile, language: newLang });
     }
     setUpdatingLang(false);
+  }
+
+  async function handleCheckinTimeChange(newTime: string) {
+    setCheckinTime(newTime);
+    if (!profile) return;
+    setSavingTime(true);
+    try {
+      const res = await fetch(`/api/profiles/${profile.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ checkinTime: newTime }),
+      });
+      if (res.ok) {
+        const updated = { ...profile, checkin_time: newTime };
+        setProfile(updated);
+        sessionStorage.setItem('activeProfile', JSON.stringify(updated));
+        setTimeSaved(true);
+        setTimeout(() => setTimeSaved(false), 2000);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSavingTime(false);
+    }
   }
 
   async function logout() {
@@ -180,7 +209,45 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        {/* 2. Text Size Setting */}
+        {/* 2. Morning Check-in Time Configuration */}
+        <div className="s-card p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-full bg-amber-50 text-[#D97706] flex items-center justify-center">
+              <Sun size={18} />
+            </div>
+            <div>
+              <h3 className="font-display font-bold text-base text-[#2B2A33]">
+                {t('checkin_time_label')}
+              </h3>
+              <p className="text-xs text-[#6B6880]">
+                {t('checkin_time_desc')}
+              </p>
+            </div>
+          </div>
+
+          <div className="pt-1 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Clock size={18} className="text-[#D97706]" />
+              <input
+                type="time"
+                value={checkinTime}
+                onChange={(e) => handleCheckinTimeChange(e.target.value)}
+                className="input text-lg font-bold min-h-[48px] max-w-[160px] text-center bg-white/90"
+              />
+            </div>
+            {timeSaved && (
+              <span className="text-xs font-bold text-[#16A34A] bg-[#DCFCE7] px-3 py-1.5 rounded-full flex items-center gap-1 shadow-xs">
+                <Check size={14} />
+                <span>Saved</span>
+              </span>
+            )}
+            {savingTime && (
+              <span className="text-xs font-bold text-[#6B6880]">{t('loading')}</span>
+            )}
+          </div>
+        </div>
+
+        {/* 3. Text Size Setting */}
         <div className="s-card p-5 space-y-3">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-full bg-sky-50 text-[#0284C7] flex items-center justify-center">
