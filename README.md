@@ -134,41 +134,6 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ---
 
-## 🧪 Running Automated Tests
-
-Run the full end-to-end unit and integration test suite:
-
-```bash
-npm test
-```
-
-Includes 119 automated tests covering:
-- Check-in status computation (`not_due`, `due`, `done`, `missed`)
-- Edge cases: late check-in, answered twice, midnight rollover, empty records, language switching
-- Check-in voice intent parser with negation immunity across English, Hindi, Hinglish, Gujarati, Marathi, Bengali, Tamil, Telugu
-- Caregiver alert tier rules (Tier 1, Tier 2 nudges, Tier 3 emergencies)
-- Multilingual voice audio prompts (voice speaks first across all 8 Indian languages)
-- WhatsApp / SMS and phone-call preview generation
-- Keyless fallback mode verification
-- 100% dictionary parity across all 8 supported Indian languages
-
----
-
-## 🎬 3-Minute Demo Video Walkthrough Guide
-
-Follow this exact order when recording a 3-minute demo video:
-
-| Time | Screen | Action | What to Highlight |
-|---|---|---|---|
-| **0:00 - 0:30** | Login & Home | 1. Log in with `demo@saathi.app` / `demo1234`.<br>2. On "Who is talking?", tap **Dadu** (Hindi profile). | Soft pastel design, large readable typography, zero setup required. |
-| **0:30 - 1:00** | Talk Screen (Feature 1) | 1. Saathi proactively speaks first in Hindi: *"सुप्रभात दादू जी! क्या आपने सुबह की दवाई ले ली? और आपकी तबीयत कैसी है?"*<br>2. Point out gentle morning banner and small `"Voice key not set"` device speech badge.<br>3. Tap **"हाँ, ले ली (Yes)"**. | Voice speaks first without elder needing to prompt. Tap buttons provide instant fallback. |
-| **1:00 - 1:30** | Feed Tab | 1. Tap **Feed** tab.<br>2. Show new entry: *"Dadu took morning medicine and feels fine."* with sunshine icon. | Immediate peace-of-mind update for children and family members. |
-| **1:30 - 2:00** | Talk & Language / Unclear Demo | 1. Tap avatar to open **Profile**.<br>2. Show configurable **Morning Check-in Time** (08:00 AM).<br>3. Switch language to **English**.<br>4. Open **Settings**, tap **"Test check-in now"**.<br>5. Talk screen launches English check-in. Say an unclear phrase ("cricket score").<br>6. Show Saathi politely asking once more: *"Sorry, I didn't quite catch that..."* | Full multilingual support, configurable check-in time, robust retry logic for elders. |
-| **2:00 - 2:30** | Settings (Feature 2) | 1. Open **Settings**.<br>2. Scroll to **"Caregiver Escalation Simulator"** panel.<br>3. Tap **"Elder missed check-in (Tier 2)"**.<br>4. Tap **"Medicine not confirmed (Tier 2)"**.<br>5. Tap **"SOS pressed (Tier 3)"**. | Demo simulator allows evaluating every escalation tier instantly without waiting for real clock. |
-| **2:30 - 3:00** | Family Tab (Feature 2) | 1. Tap **Family** tab.<br>2. Scroll to **"Caregiver Alerts & Escalations"** section.<br>3. Point out color-coded tiers:<br>&nbsp;&nbsp;• 🟢 **Tier 1 (Routine)**: Check-in completed.<br>&nbsp;&nbsp;• 🟡 **Tier 2 (Nudge)**: Missed check-in with **WhatsApp / SMS text preview** (`⚠️ Simulated, not sent`).<br>&nbsp;&nbsp;• 🔴 **Tier 3 (Emergency)**: SOS alert with **Automated Phone Call Script preview** (`🚨 Simulated, not sent`). | Realistic simulated caregiver escalation without intrusive external messaging. |
-
----
-
 ## 🗺 Phase 2 Roadmap
 
 The following strategic capabilities are designated for **Phase 2** (post-pilot):
