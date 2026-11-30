@@ -12,7 +12,11 @@ export async function GET(req: NextRequest) {
   if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
 
   const profiles = db.prepare('SELECT * FROM profiles WHERE user_id = ?').all(auth.userId);
-  const families = db.prepare('SELECT * FROM families WHERE creator_user_id = ?').all(auth.userId);
+  const families = db.prepare(`
+    SELECT DISTINCT f.* FROM families f
+    LEFT JOIN profiles p ON p.family_id = f.id
+    WHERE f.creator_user_id = ? OR p.user_id = ?
+  `).all(auth.userId, auth.userId);
 
   return NextResponse.json({ user, profiles, families });
 }

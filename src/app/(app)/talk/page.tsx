@@ -2,7 +2,7 @@
 // src/app/(app)/talk/page.tsx — Main voice interface with Proactive Morning Check-in
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { useVoice } from '@/components/voice/useVoice';
+import { useVoice, fetchSarvamConfig } from '@/components/voice/useVoice';
 import { MicButton } from '@/components/voice/MicButton';
 import { ResponseCard } from '@/components/voice/ResponseCard';
 import { AppShell } from '@/components/layout/AppShell';
@@ -30,7 +30,7 @@ export default function TalkPage() {
   const [currentTranscript, setCurrentTranscript] = useState('');
   const [isError, setIsError] = useState(false);
   const [noKeyNotice, setNoKeyNotice] = useState(false);
-  const [isNoKeyMode, setIsNoKeyMode] = useState(false);
+  const [isNoKeyMode, setIsNoKeyMode] = useState(true);
 
   // Proactive Morning Check-in State
   const [checkinActive, setCheckinActive] = useState(false);
@@ -56,16 +56,9 @@ export default function TalkPage() {
     setProfile(p);
 
     // Check if running in keyless mode
-    fetch('/api/config')
-      .then(res => res.json())
-      .then(cfg => {
-        if (!cfg.sarvamConfigured) {
-          setIsNoKeyMode(true);
-        }
-      })
-      .catch(() => {
-        setIsNoKeyMode(true);
-      });
+    fetchSarvamConfig().then(configured => {
+      setIsNoKeyMode(!configured);
+    });
 
     // Morning Check-in is restricted exclusively to elders (Grandparent or Parent)
     const isElder = isElderRole(p.role);
@@ -178,9 +171,11 @@ export default function TalkPage() {
 
   // Handle Check-in Voice Response
   async function handleCheckInResponse(spokenText: string) {
+    if (!profile || checkinSubmitting || submittingRef.current) return;
     const intent = parseCheckInIntent(spokenText, activeLang);
 
     if (intent === 'yes') {
+      submittingRef.current = true;
       await submitCheckInRecord({
         medicineAnswer: 'yes',
         moodAnswer: 'fine',
@@ -190,6 +185,7 @@ export default function TalkPage() {
       setResponse(reply);
       await speak(reply);
     } else if (intent === 'no') {
+      submittingRef.current = true;
       await submitCheckInRecord({
         medicineAnswer: 'no',
         moodAnswer: 'fine',
@@ -199,6 +195,7 @@ export default function TalkPage() {
       setResponse(reply);
       await speak(reply);
     } else if (intent === 'not_well') {
+      submittingRef.current = true;
       await submitCheckInRecord({
         medicineAnswer: 'no',
         moodAnswer: 'not_well',
@@ -216,6 +213,7 @@ export default function TalkPage() {
         await speak(retryPrompt);
       } else {
         // Second unclear attempt -> log as unclear
+        submittingRef.current = true;
         await submitCheckInRecord({
           medicineAnswer: 'unclear',
           moodAnswer: 'unclear',

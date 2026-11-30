@@ -10,6 +10,8 @@ import { useTranslation } from '@/contexts/LanguageContext';
 function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
+  const redirectParam = params.get('redirect') || '';
+  const codeParam = params.get('code') || '';
   const { language, setLanguage, supportedLanguages, t } = useTranslation();
 
   const [email, setEmail] = useState('');
@@ -52,7 +54,11 @@ function LoginForm() {
           await setLanguage(p0.language);
         }
       }
-      router.push('/home');
+      if (redirectParam) {
+        router.push(redirectParam);
+      } else {
+        router.push('/home');
+      }
     } catch {
       setError('Something went wrong. Please check connection.');
     } finally {
@@ -179,7 +185,7 @@ function LoginForm() {
       <div className="text-center py-3">
         <p className="text-xs font-medium text-[#6B6880]">{t('no_account')}</p>
         <Link
-          href="/"
+          href={codeParam ? `/signup?code=${codeParam}&redirect=${encodeURIComponent(redirectParam || `/join?code=${codeParam}`)}` : redirectParam ? `/signup?redirect=${encodeURIComponent(redirectParam)}` : '/signup'}
           className="inline-block mt-1 font-bold text-sm text-[#7C3AED] hover:underline"
         >
           {t('signup_link_text')}

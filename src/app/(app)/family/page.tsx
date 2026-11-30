@@ -478,6 +478,14 @@ function JoinFamilyForm({ profileId, onJoined }: { profileId: string; onJoined: 
         body: JSON.stringify({ code: code.toUpperCase(), profileId }),
       });
       if (res.ok) {
+        const data = await res.json();
+        // Update activeProfile in sessionStorage so caller immediately connects to family
+        const stored = sessionStorage.getItem('activeProfile');
+        if (stored) {
+          const p = JSON.parse(stored);
+          p.family_id = data.family?.id;
+          sessionStorage.setItem('activeProfile', JSON.stringify(p));
+        }
         onJoined();
       } else {
         const data = await res.json();

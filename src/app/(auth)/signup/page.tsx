@@ -279,7 +279,10 @@ function SignupForm() {
       {/* Footer */}
       <div className="text-center py-3">
         <p className="text-xs font-medium text-[#6B6880]">{t('already_have_account')}</p>
-        <Link href="/login" className="font-bold text-sm text-[#7C3AED] hover:underline mt-1 inline-block">
+        <Link
+          href={inviteCode ? `/login?code=${inviteCode}&redirect=${encodeURIComponent(redirectParam || `/join?code=${inviteCode}`)}` : redirectParam ? `/login?redirect=${encodeURIComponent(redirectParam)}` : '/login'}
+          className="font-bold text-sm text-[#7C3AED] hover:underline mt-1 inline-block"
+        >
           {t('login_link_text')}
         </Link>
       </div>

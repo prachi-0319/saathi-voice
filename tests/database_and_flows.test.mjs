@@ -621,4 +621,38 @@ describe('Database & Application Flows (Isolated Test DB)', () => {
     assert.strictEqual(feed[0].type, 'emergency');
     assert.ok(feed[0].content.includes('EMERGENCY ALERT'));
   });
+
+  test('Family Discovery: Joined members who did not create the family can discover it via auth query', () => {
+    // 1. Creator creates family
+    const creatorUserId = uuidv4();
+    const familyId = uuidv4();
+    db.prepare('INSERT INTO users (id, email, password_hash) VALUES (?, ?, ?)').run(
+      creatorUserId, 'creator@example.com', 'hash'
+    );
+    db.prepare('INSERT INTO families (id, name, creator_user_id) VALUES (?, ?, ?)').run(
+      familyId, 'Sharma Parivar', creatorUserId
+    );
+
+    // 2. Another user joins as a member (e.g. Priya or Chachi Ji)
+    const memberUserId = uuidv4();
+    const memberProfileId = uuidv4();
+    db.prepare('INSERT INTO users (id, email, password_hash) VALUES (?, ?, ?)').run(
+      memberUserId, 'member@example.com', 'hash'
+    );
+    db.prepare(`
+      INSERT INTO profiles (id, name, role, language, family_id, user_id, is_admin)
+      VALUES (?, ?, ?, ?, ?, ?, 0)
+    `).run(memberProfileId, 'Priya Member', 'child', 'en-IN', familyId, memberUserId);
+
+    // 3. Query families for member user (verifying our updated query logic)
+    const memberFamilies = db.prepare(`
+      SELECT DISTINCT f.* FROM families f
+      LEFT JOIN profiles p ON p.family_id = f.id
+      WHERE f.creator_user_id = ? OR p.user_id = ?
+    `).all(memberUserId, memberUserId);
+
+    assert.strictEqual(memberFamilies.length, 1);
+    assert.strictEqual(memberFamilies[0].id, familyId);
+    assert.strictEqual(memberFamilies[0].name, 'Sharma Parivar');
+  });
 });

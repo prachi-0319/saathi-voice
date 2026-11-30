@@ -1,9 +1,10 @@
 'use client';
 // src/components/voice/useVoice.ts
 // Core voice hook: STT (Sarvam + browser fallback) + TTS (Sarvam + browser fallback)
-// Bug fixes:
-//   (a) Mic stop: stopAll() terminates everything regardless of state
-//   (b) Tab-switch audio: visibilitychange listener pauses active audio
+// Fixes:
+//   (a) Direct browser SpeechRecognition fallback when Sarvam key is unconfigured
+//   (b) Non-destructive stop on mic tap: stopListening() finalizes speech instead of aborting
+//   (c) Tab-switch audio: visibilitychange listener pauses active audio
 
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { getLanguageMeta } from '@/lib/i18n/languages';
@@ -15,11 +16,39 @@ interface UseVoiceOptions {
   onTranscript?: (text: string) => void;
 }
 
+// Global cached STT configuration to avoid per-mount async delays
+let globalSarvamConfigured: boolean | null = null;
+let globalConfigPromise: Promise<boolean> | null = null;
+
+export function fetchSarvamConfig(): Promise<boolean> {
+  if (globalSarvamConfigured !== null) return Promise.resolve(globalSarvamConfigured);
+  if (!globalConfigPromise) {
+    globalConfigPromise = fetch('/api/config')
+      .then(res => res.json())
+      .then(cfg => {
+        globalSarvamConfigured = Boolean(cfg.sarvamConfigured);
+        return globalSarvamConfigured;
+      })
+      .catch(() => {
+        globalSarvamConfigured = false;
+        return false;
+      });
+  }
+  return globalConfigPromise;
+}
+
+// Immediately trigger config prefetch in browser environment
+if (typeof window !== 'undefined') {
+  fetchSarvamConfig();
+}
+
 export function useVoice({ language = 'hi-IN', onTranscript }: UseVoiceOptions = {}) {
   const [state, setState] = useState<VoiceState>('idle');
   const [transcript, setTranscript] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [hasSarvamSTT, setHasSarvamSTT] = useState<boolean | null>(null);
+  const [hasSarvamSTT, setHasSarvamSTT] = useState<boolean>(() => {
+    return globalSarvamConfigured ?? false;
+  });
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -37,14 +66,9 @@ export function useVoice({ language = 'hi-IN', onTranscript }: UseVoiceOptions =
   // Check STT configuration on mount
   useEffect(() => {
     let active = true;
-    fetch('/api/config')
-      .then(res => res.json())
-      .then(cfg => {
-        if (active) setHasSarvamSTT(Boolean(cfg.sarvamConfigured));
-      })
-      .catch(() => {
-        if (active) setHasSarvamSTT(false);
-      });
+    fetchSarvamConfig().then(configured => {
+      if (active) setHasSarvamSTT(configured);
+    });
     return () => { active = false; };
   }, []);
 
@@ -234,7 +258,6 @@ export function useVoice({ language = 'hi-IN', onTranscript }: UseVoiceOptions =
         console.warn('[Saathi Voice] Browser SpeechRecognition error:', e?.error || e);
         const errType = e?.error;
         if (errType === 'no-speech' || errType === 'aborted') {
-          // Graceful handling for silence or manual stop
           setState('idle');
           return;
         }
@@ -283,8 +306,10 @@ export function useVoice({ language = 'hi-IN', onTranscript }: UseVoiceOptions =
     setError(null);
     setTranscript('');
 
+    const sarvamOk = globalSarvamConfigured !== null ? globalSarvamConfigured : await fetchSarvamConfig();
+
     // In keyless mode (Sarvam STT key not configured), use browser SpeechRecognition directly!
-    if (hasSarvamSTT === false) {
+    if (!sarvamOk) {
       startBrowserSTT();
       return;
     }
@@ -321,17 +346,21 @@ export function useVoice({ language = 'hi-IN', onTranscript }: UseVoiceOptions =
       console.warn('[Saathi Voice] getUserMedia error, falling back to browser STT:', err);
       startBrowserSTT();
     }
-  }, [state, hasSarvamSTT, startBrowserSTT, language]);
+  }, [state, startBrowserSTT]);
 
   const stopListening = useCallback(() => {
     if (browserSTTRef.current) {
       try {
+        setState('processing');
         browserSTTRef.current.stop();
       } catch {}
       return;
     }
     if (mediaRecorderRef.current && state === 'listening') {
-      try { mediaRecorderRef.current.stop(); } catch {}
+      try {
+        setState('processing');
+        mediaRecorderRef.current.stop();
+      } catch {}
     }
   }, [state]);
 
@@ -345,7 +374,8 @@ export function useVoice({ language = 'hi-IN', onTranscript }: UseVoiceOptions =
       const data = await res.json().catch(() => ({ fallback: true }));
 
       if (data.fallback || data.noKey) {
-        console.info('[Saathi Voice] Sarvam STT key not configured; switching to browser SpeechRecognition for next time.');
+        console.info('[Saathi Voice] Sarvam STT key not configured; switching to browser SpeechRecognition.');
+        globalSarvamConfigured = false;
         setHasSarvamSTT(false);
         setState('idle');
         return;
@@ -377,16 +407,19 @@ export function useVoice({ language = 'hi-IN', onTranscript }: UseVoiceOptions =
     }
   }
 
-  // ── Bug (a): toggleListening handles ALL states ───────────────────
-  // If user taps mic while listening/processing/speaking → stopAll
+  // Toggle listening safely:
+  // If idle -> start listening
+  // If listening -> stop listening and process audio/speech gracefully
+  // If speaking or processing -> stop all
   const toggleListening = useCallback(() => {
     if (state === 'idle') {
       startListening();
+    } else if (state === 'listening') {
+      stopListening();
     } else {
-      // Stop everything regardless of current state (listening, processing, speaking)
       stopAll();
     }
-  }, [state, startListening, stopAll]);
+  }, [state, startListening, stopListening, stopAll]);
 
   return {
     state,
