@@ -4,8 +4,9 @@ import path from 'node:path';
 import { execSync } from 'node:child_process';
 
 const ROOT = process.cwd();
-const cssPath = path.join(ROOT, '.next/static/css/d6abe202338949df.css');
-const cssContent = fs.readFileSync(cssPath, 'utf8');
+const cssDir = path.join(ROOT, '.next/static/css');
+const cssFiles = fs.existsSync(cssDir) ? fs.readdirSync(cssDir).filter(f => f.endsWith('.css')) : [];
+const cssContent = cssFiles.length > 0 ? fs.readFileSync(path.join(cssDir, cssFiles[0]), 'utf8') : '';
 
 const screenshotsDir = path.join(ROOT, 'screenshots');
 if (!fs.existsSync(screenshotsDir)) {

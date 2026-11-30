@@ -8,7 +8,7 @@ import { ResponseCard } from '@/components/voice/ResponseCard';
 import { AppShell } from '@/components/layout/AppShell';
 import { useTranslation } from '@/contexts/LanguageContext';
 import { parseIntent } from '@/lib/intent';
-import { parseCheckInIntent } from '@/lib/checkin';
+import { parseCheckInIntent, getMorningCheckinPrompt, getStandardGreeting } from '@/lib/checkin';
 import { Pill, Users, AlertCircle, ChevronRight, Mic, Sun, CheckCircle2, XCircle, HeartHandshake, Sparkles, RotateCcw } from 'lucide-react';
 
 interface Profile {
@@ -107,11 +107,7 @@ export default function TalkPage() {
     if (checkinActive) {
       setCheckinPromptSpoken(true);
 
-      const promptText = isEnglish
-        ? `Good morning ${profile.name}! Did you take your morning medicine? And how are you feeling?`
-        : isHinglish
-        ? `Namaste ${profile.name} ji, subah ho gayi! Kya aapne subah ki dawai le li? Aur tabiyat kaisi hai?`
-        : `सुप्रभात ${profile.name} जी! क्या आपने सुबह की दवाई ले ली? और आपकी तबीयत कैसी है?`;
+      const promptText = getMorningCheckinPrompt(profile.name, activeLang);
 
       setResponse(promptText);
       const timer = setTimeout(() => speak(promptText), 700);
@@ -119,15 +115,11 @@ export default function TalkPage() {
     } else {
       // Standard friendly greeting when check-in is not due/done
       setCheckinPromptSpoken(true);
-      const greeting = isEnglish
-        ? `Hello ${profile.name}! I am Saathi. Tap the mic and speak.`
-        : isHinglish
-        ? `Namaste ${profile.name} ji! Main Saathi hoon. Mic dabaiye aur boliye.`
-        : `नमस्ते ${profile.name} जी! मैं साथी हूँ। माइक दबाइए और बोलिए।`;
+      const greeting = getStandardGreeting(profile.name, activeLang);
       const tTimer = setTimeout(() => speak(greeting), 600);
       return () => clearTimeout(tTimer);
     }
-  }, [checkinLoading, profile?.id, checkinActive, checkinPromptSpoken, isEnglish, isHinglish]);
+  }, [checkinLoading, profile?.id, profile?.name, checkinActive, checkinPromptSpoken, activeLang]);
 
   async function handleTranscript(text: string) {
     if (!text || !profile) return;

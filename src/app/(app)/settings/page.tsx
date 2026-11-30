@@ -47,7 +47,8 @@ export default function SettingsPage() {
       if (res.ok) {
         setSimFeedback(t('simulate_success'));
       } else {
-        setSimFeedback('Simulation failed. Please check network.');
+        const errData = await res.json().catch(() => null);
+        setSimFeedback(errData?.error || 'Simulation failed.');
       }
     } catch {
       setSimFeedback('Network error during simulation.');

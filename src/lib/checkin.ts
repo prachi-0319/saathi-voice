@@ -24,8 +24,11 @@ export function timeToMinutes(time: string | Date): number {
   }
   if (typeof time === 'string') {
     // If ISO date string
-    if (time.includes('T')) {
-      const d = new Date(time);
+    const normalized = time.includes(' ') && !time.includes('T') && /^\d{4}-\d{2}-\d{2}/.test(time)
+      ? time.replace(' ', 'T')
+      : time;
+    if (normalized.includes('T')) {
+      const d = new Date(normalized);
       if (!isNaN(d.getTime())) {
         return d.getHours() * 60 + d.getMinutes();
       }
@@ -52,7 +55,8 @@ export function timeToMinutes(time: string | Date): number {
  */
 export function isSameDay(dateStr: string, referenceDate: Date = new Date()): boolean {
   if (!dateStr) return false;
-  const d = new Date(dateStr);
+  const normalized = dateStr.includes(' ') && !dateStr.includes('T') ? dateStr.replace(' ', 'T') : dateStr;
+  const d = new Date(normalized);
   if (isNaN(d.getTime())) return false;
   return (
     d.getFullYear() === referenceDate.getFullYear() &&
@@ -81,12 +85,21 @@ export function computeCheckInStatus(params: {
     windowMinutes = 60,
   } = params;
 
-  // 1. Check if check-in already recorded today
+  // 1. Check if valid check-in already recorded today (guards against empty {} objects)
+  const hasValidCheckIn = (record: any): boolean => {
+    return Boolean(
+      record &&
+      typeof record === 'object' &&
+      Object.keys(record).length > 0 &&
+      (record.id || record.time || record.medicine_answer || record.mood_answer || record.created_at)
+    );
+  };
+
   if (todayCheckIns) {
-    if (Array.isArray(todayCheckIns) && todayCheckIns.length > 0) {
+    if (Array.isArray(todayCheckIns) && todayCheckIns.some(hasValidCheckIn)) {
       return 'done';
     }
-    if (!Array.isArray(todayCheckIns) && typeof todayCheckIns === 'object') {
+    if (!Array.isArray(todayCheckIns) && hasValidCheckIn(todayCheckIns)) {
       return 'done';
     }
   }
@@ -116,21 +129,33 @@ export function parseCheckInIntent(rawText: string, language?: string): CheckInI
   const t = rawText.toLowerCase().trim();
   if (!t) return "unclear";
 
+  // 0. Pre-process negated symptom assertions so "no pain", "no fever", "no headache", "not bad", "दर्द नहीं है", etc.
+  // are never misinterpreted as illness/complaints (negation immunity).
+  const cleaned = t
+    .replace(/\b(no|not|without|zero|neither)\s+(pain|fever|headache|problem|issue|trouble|dizziness|vomiting|bad)\b/gi, 'healthy')
+    .replace(/(koi\s+)?(dard|bukhar|chakkar|takleef|samasya|pareshani)\s+(nahi|nahin)\b/gi, 'healthy')
+    .replace(/(कोई\s+)?(दर्द|बुखार|चक्कर|तकलीफ़|समस्या|परेशानी)\s+(नहीं|ना)(?:\s+|$)/gi, 'healthy ')
+    .replace(/(કોઈ\s+)?(તકલીફ|દર્દ|તાવ)\s+(નથી)(?:\s+|$)/gi, 'healthy ')
+    .replace(/(काही\s+)?(त्रास|ताप|वेदना)\s+(नाही)(?:\s+|$)/gi, 'healthy ')
+    .replace(/(কোনো\s+)?(সমস্যা|জ্বর|ব্যথা)\s+(নেই)(?:\s+|$)/gi, 'healthy ')
+    .replace(/(பிரச்சனை|வலி|காய்ச்சல்)\s+(இல்லை)(?:\s+|$)/gi, 'healthy ')
+    .replace(/(సమస్య|నొప్పి|జ్వరం)\s+(లేదు)(?:\s+|$)/gi, 'healthy ');
+
   // 1. "Not feeling well" intent (highest priority so illness/complaints are never misread as positive)
-  const notWellRegex = /(not feeling well|feeling unwell|not well|unwell|sick|bad|headache|dizzy|pain|fever|feeling bad|feeling sick|feeling low|weak|hurt|not good|not fine|not doing well|in pain|तबीयत ठीक नहीं|तबीयत खराब|बीमार|दर्द|चक्कर|कमजोरी|बुखार|अच्छा नहीं लग रहा|ठीक नहीं हूँ|ठीक नहीं|अच्छा नहीं|tabiyat kharab|tabiyat theek nahi|theek nahi hoon|theek nahi|achha nahi lag raha|achha nahi|beemar|dard|chakkar|kamzori|તબિયત સારી નથી|તબિયત ખરાબ|બીમાર|સારું નથી|तब्येत बरी नाही|आजारी|छान वाटत नाही|শরীর ভালো নেই|অসুস্থ|ভালো লাগছে না|உடம்பு சரியில்லை|நலமில்லை|நோய்|ఆరోగ్యం బాగోలేదు|నీరసంగా ఉంది|బాగులేదు)/i;
-  if (notWellRegex.test(t)) {
+  const notWellRegex = /(not feeling well|feeling unwell|not well|unwell|sick|\bbad\b|headache|dizzy|pain|fever|feeling bad|feeling sick|feeling low|weak|hurt|not good|not fine|not doing well|in pain|तबीयत ठीक नहीं|तबीयत.*खराब|खराब|बीमार|दर्द|चक्कर|कमजोरी|बुखार|अच्छा नहीं लग रहा|ठीक नहीं हूँ|ठीक नहीं|अच्छा नहीं|tabiyat kharab|tabiyat.*kharab|\bkharab\b|tabiyat theek nahi|theek nahi hoon|theek nahi|achha nahi lag raha|achha nahi|beemar|dard|chakkar|kamzori|તબિયત સારી નથી|તબિયત ખરાબ|બીમાર|સારું નથી|तब्येत बरी नाही|आजारी|छान वाटत नाही|শরীর ভালো নেই|অসুস্থ|ভালো লাগছে না|உடம்பு சரியில்லை|நலமில்லை|நோய்|ఆరోగ్యం బాగోలేదు|నీరసంగా ఉంది|బాగులేదు)/i;
+  if (notWellRegex.test(cleaned)) {
     return "not_well";
   }
 
   // 2. "No" intent (negative response: medicine not taken or forgotten)
   const noRegex = /\b(no|nope|not yet|haven't taken|have not taken|not taken|didn't take|did not take|forgot|later|haven't|havent|nahi|nahin|na|abhi nahi|nahi li|nahi khaya|nahi liya|bhool gaya|bhool gayi|baad me)\b|(नहीं|ना|अभी नहीं|नहीं ली|नहीं खाया|नहीं लिया|भूल गया|भूल गई|बाद में|નથી લીધી|હજુ નથી|नाही|अजून नाही|নিইনি|இல்லை|లేదు)/i;
-  if (noRegex.test(t)) {
+  if (noRegex.test(cleaned)) {
     return "no";
   }
 
   // 3. "Yes" intent (positive response: medicine taken, feeling fine)
-  const yesRegex = /\b(yes|yeah|yep|taken|took it|i took it|took medicine|took my medicine|took my pills|took them|medicine taken|all good|i am good|i am fine|doing good|fine|good|done|haan|ha|haan ji|le li|kha li|le liya|kha liya|theek hoon|badhiya|ho|aam)\b|(हाँ|हा|हाँजी|हाँ जी|ले ली|खा ली|ले लिया|खा लिया|दवाई ले ली|दवा ले ली|गोली खा ली|ठीक हूँ|सब ठीक है|अच्छा हूँ|अच्छी हूँ|હા|લઈ લીધી|સારું છે|घेतली|औषध घेतले|छान आहे|নিয়েছি|ভালো আছি|ஆம்|சாப்பிட்டேன்|అవును|బాగున్నాను)/i;
-  if (yesRegex.test(t)) {
+  const yesRegex = /\b(yes|yeah|yep|taken|took it|i took it|took medicine|took my medicine|took my pills|took them|medicine taken|all good|i am good|i am fine|doing good|fine|good|done|haan|ha|haan ji|le li|kha li|le liya|kha liya|theek hoon|badhiya|ho|aam|healthy)\b|(हाँ|हा|हाँजी|हाँ जी|ले ली|खा ली|ले लिया|खा लिया|दवाई ले ली|दवा ले ली|गोली खा ली|ठीक हूँ|सब ठीक है|अच्छा हूँ|अच्छी हूँ|હા|લઈ લીધી|સારું છે|घेतली|औषध घेतले|छान आहे|নিয়েছি|ভালো আছি|ஆம்|சாப்பிட்டேன்|అవును|బాగున్నాను)/i;
+  if (yesRegex.test(cleaned)) {
     return "yes";
   }
 
@@ -289,4 +314,77 @@ export function generateCheckInFeedMessage(
   if (isTamil) return `${profileName} காலை சோதனைக்கு பதிலளித்தார், ஆனால் தெளிவாக இல்லை.`;
   if (isTelugu) return `${profileName} ఉదయం చెక్-ఇన్‌కు స్పందించారు, కానీ స్పష్టంగా లేదు.`;
   return `${profileName} जी ने सुबह के चेक-इन का उत्तर दिया, लेकिन बात स्पष्ट नहीं थी।`;
+}
+
+/**
+ * Localized proactive morning check-in spoken prompt across all 8 supported Indian languages.
+ * Voice speaks first in elder's chosen language.
+ */
+export function getMorningCheckinPrompt(profileName: string, language: string = 'hi-IN'): string {
+  const isEn = language.startsWith('en');
+  const isHinglish = language === 'hi-Latn';
+  const isGujarati = language.startsWith('gu');
+  const isMarathi = language.startsWith('mr');
+  const isBengali = language.startsWith('bn');
+  const isTamil = language.startsWith('ta');
+  const isTelugu = language.startsWith('te');
+
+  if (isEn) {
+    return `Good morning ${profileName}! Did you take your morning medicine? And how are you feeling?`;
+  }
+  if (isHinglish) {
+    return `Namaste ${profileName} ji, subah ho gayi! Kya aapne subah ki dawai le li? Aur tabiyat kaisi hai?`;
+  }
+  if (isGujarati) {
+    return `સુપ્રભાત ${profileName} જી! શું તમે સવારની દવા લઈ લીધી? તમારી તબિયત કેવી છે?`;
+  }
+  if (isMarathi) {
+    return `शुभप्रभात ${profileName} जी! तुम्ही सकाळचे औषध घेतले का? तुमची तब्येत कशी आहे?`;
+  }
+  if (isBengali) {
+    return `শুভ সকাল ${profileName} জি! আপনি কি সকালের ওষুধ খেয়েছেন? শরীর কেমন আছে?`;
+  }
+  if (isTamil) {
+    return `காலை வணக்கம் ${profileName}! காலை மருந்து சாப்பிட்டீர்களா? உடம்பு எப்படி இருக்கிறது?`;
+  }
+  if (isTelugu) {
+    return `శుభోదయం ${profileName} గారు! మీరు ఉదయం మందులు వేసుకున్నారా? మీ ఆరోగ్యం ఎలా ఉంది?`;
+  }
+  return `सुप्रभात ${profileName} जी! क्या आपने सुबह की दवाई ले ली? और आपकी तबीयत कैसी है?`;
+}
+
+/**
+ * Localized standard greeting when check-in is not active across all 8 supported Indian languages.
+ */
+export function getStandardGreeting(profileName: string, language: string = 'hi-IN'): string {
+  const isEn = language.startsWith('en');
+  const isHinglish = language === 'hi-Latn';
+  const isGujarati = language.startsWith('gu');
+  const isMarathi = language.startsWith('mr');
+  const isBengali = language.startsWith('bn');
+  const isTamil = language.startsWith('ta');
+  const isTelugu = language.startsWith('te');
+
+  if (isEn) {
+    return `Hello ${profileName}! I am Saathi. Tap the mic and speak.`;
+  }
+  if (isHinglish) {
+    return `Namaste ${profileName} ji! Main Saathi hoon. Mic dabaiye aur boliye.`;
+  }
+  if (isGujarati) {
+    return `નમસ્તે ${profileName} જી! હું સાથી છું. માઇક દબાવો અને બોલો.`;
+  }
+  if (isMarathi) {
+    return `नमस्ते ${profileName} जी! मी साथी आहे. माइक दाबा आणि बोला.`;
+  }
+  if (isBengali) {
+    return `নমস্কার ${profileName} জি! আমি সাথী। মাইক চেপে বলুন।`;
+  }
+  if (isTamil) {
+    return `வணக்கம் ${profileName}! நான் சாதி. மைக் அழுத்திப் பேசுங்கள்.`;
+  }
+  if (isTelugu) {
+    return `నమస్కారం ${profileName} గారు! నేను సాథి. మైక్ నొక్కి మాట్లాడండి.`;
+  }
+  return `नमस्ते ${profileName} जी! मैं साथी हूँ। माइक दबाइए और बोलिए।`;
 }

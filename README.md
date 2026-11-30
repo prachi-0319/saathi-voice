@@ -142,11 +142,12 @@ Run the full end-to-end unit and integration test suite:
 npm test
 ```
 
-Includes 110 automated tests covering:
+Includes 119 automated tests covering:
 - Check-in status computation (`not_due`, `due`, `done`, `missed`)
-- Edge cases: late check-in, answered twice, midnight rollover, language switching
-- Check-in voice intent parser across English, Hindi, Hinglish, Gujarati, Marathi, Bengali, Tamil, Telugu
+- Edge cases: late check-in, answered twice, midnight rollover, empty records, language switching
+- Check-in voice intent parser with negation immunity across English, Hindi, Hinglish, Gujarati, Marathi, Bengali, Tamil, Telugu
 - Caregiver alert tier rules (Tier 1, Tier 2 nudges, Tier 3 emergencies)
+- Multilingual voice audio prompts (voice speaks first across all 8 Indian languages)
 - WhatsApp / SMS and phone-call preview generation
 - Keyless fallback mode verification
 - 100% dictionary parity across all 8 supported Indian languages

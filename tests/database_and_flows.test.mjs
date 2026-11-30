@@ -476,4 +476,38 @@ describe('Database & Application Flows (Isolated Test DB)', () => {
     assert.strictEqual(resolvedProfile.id, elderId);
     assert.strictEqual(resolvedProfile.name, 'Dadu Sharma');
   });
+
+  test('Caregiver Simulation Profile Resolution: Gracefully resolves demo family and elder when solo profile simulates', () => {
+    // Create an individual profile without a family (solo user)
+    const soloId = uuidv4();
+    db.prepare(`
+      INSERT INTO profiles (id, name, role, language, family_id, is_admin)
+      VALUES (?, ?, ?, ?, NULL, ?)
+    `).run(soloId, 'Ramu Solo', 'grandparent', 'hi-IN', 0);
+
+    const soloProfile = db.prepare('SELECT * FROM profiles WHERE id = ?').get(soloId);
+    assert.strictEqual(soloProfile.family_id, null);
+
+    // Simulation resolution handles missing family_id by finding demo family
+    let resolvedFamilyId = soloProfile.family_id;
+    let resolvedProfile = soloProfile;
+
+    if (!resolvedFamilyId) {
+      const fallbackFamily = db.prepare('SELECT id FROM families LIMIT 1').get();
+      if (fallbackFamily) {
+        resolvedFamilyId = fallbackFamily.id;
+        const elderInFamily = db.prepare(`
+          SELECT * FROM profiles
+          WHERE family_id = ? AND role IN ('grandparent', 'parent')
+          ORDER BY created_at ASC
+          LIMIT 1
+        `).get(fallbackFamily.id);
+        if (elderInFamily) resolvedProfile = elderInFamily;
+      }
+    }
+
+    assert.ok(resolvedFamilyId);
+    assert.ok(resolvedProfile);
+    assert.ok(['grandparent', 'parent'].includes(resolvedProfile.role));
+  });
 });

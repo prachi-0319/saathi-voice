@@ -12,6 +12,8 @@ import {
   generateTier2Preview,
   generateTier3Preview,
   generateCheckInFeedMessage,
+  getMorningCheckinPrompt,
+  getStandardGreeting,
   timeToMinutes,
   isSameDay,
 } from '../src/lib/checkin.ts';
@@ -136,6 +138,26 @@ describe('Feature 1: Morning Check-in Status Logic', () => {
     assert.strictEqual(status, 'done');
   });
 
+  test('Edge Case: empty object or empty record does not falsely mark status as "done"', () => {
+    // Empty object {} passed before scheduled time should be not_due, not done
+    const statusEmptyObj = computeCheckInStatus({
+      checkinTime: '08:00',
+      todayCheckIns: {},
+      currentTime: '07:30',
+      windowMinutes: 60,
+    });
+    assert.strictEqual(statusEmptyObj, 'not_due');
+
+    // Empty array passed within window should be due, not done
+    const statusEmptyArr = computeCheckInStatus({
+      checkinTime: '08:00',
+      todayCheckIns: [],
+      currentTime: '08:15',
+      windowMinutes: 60,
+    });
+    assert.strictEqual(statusEmptyArr, 'due');
+  });
+
   test('Edge Case: "midnight rollover" correctly resets check-in status across dates', () => {
     const yesterday = new Date('2026-11-29T23:45:00');
     const yesterdayCheckInIso = yesterday.toISOString();
@@ -232,6 +254,25 @@ describe('Feature 1: Check-in Voice Intent Parsing Across Languages', () => {
     assert.strictEqual(parseCheckInIntent('aaj mausam kaisa hai'), 'unclear');
     assert.strictEqual(parseCheckInIntent('cricket score kya hai'), 'unclear');
     assert.strictEqual(parseCheckInIntent('what is the time'), 'unclear');
+  });
+
+  test('Edge Case: negated symptoms ("no pain", "no fever", "not bad", "दर्द नहीं है", "बुखार नहीं है") are not falsely classified as unwell', () => {
+    // English negation
+    assert.strictEqual(parseCheckInIntent('no pain', 'en-IN'), 'yes');
+    assert.strictEqual(parseCheckInIntent('no fever today, took my medicine', 'en-IN'), 'yes');
+    assert.strictEqual(parseCheckInIntent('no headache', 'en-IN'), 'yes');
+    assert.strictEqual(parseCheckInIntent('not bad', 'en-IN'), 'yes');
+    assert.strictEqual(parseCheckInIntent('no pain, but have not taken medicine', 'en-IN'), 'no');
+
+    // Hindi & Hinglish negation
+    assert.strictEqual(parseCheckInIntent('dard nahi hai', 'hi-Latn'), 'yes');
+    assert.strictEqual(parseCheckInIntent('koi dard nahi hai, dawai le li', 'hi-Latn'), 'yes');
+    assert.strictEqual(parseCheckInIntent('बुखार नहीं है', 'hi-IN'), 'yes');
+    assert.strictEqual(parseCheckInIntent('कोई दर्द नहीं है दवाई ले ली', 'hi-IN'), 'yes');
+
+    // Confirm that real unnegated illness complaints still parse accurately as "not_well"
+    assert.strictEqual(parseCheckInIntent('I have a bad fever and pain', 'en-IN'), 'not_well');
+    assert.strictEqual(parseCheckInIntent('तबीयत बहुत खराब है', 'hi-IN'), 'not_well');
   });
 });
 
@@ -377,6 +418,59 @@ describe('Feature 1: Family Feed Message Formatter & Multilingual Independence',
 
     const msgTe = generateCheckInFeedMessage('తాతగారు', 'no', 'not_well', 'te-IN');
     assert.ok(msgTe.includes('ఆరోగ్యం ఈ ఉదయం బాగోలేదు'));
+  });
+});
+
+describe('Feature 1: Multilingual Voice Audio Prompts (Voice Speaks First)', () => {
+  test('generates localized check-in prompt greeting the elder by name in all 8 languages', () => {
+    // English
+    const en = getMorningCheckinPrompt('Dadu', 'en-IN');
+    assert.strictEqual(en, 'Good morning Dadu! Did you take your morning medicine? And how are you feeling?');
+
+    // Hindi Devanagari
+    const hi = getMorningCheckinPrompt('दादू', 'hi-IN');
+    assert.ok(hi.includes('सुप्रभात दादू जी!'));
+    assert.ok(hi.includes('सुबह की दवाई ले ली?'));
+
+    // Hinglish
+    const latn = getMorningCheckinPrompt('Dadu', 'hi-Latn');
+    assert.ok(latn.includes('Namaste Dadu ji'));
+    assert.ok(latn.includes('subah ki dawai le li?'));
+
+    // Gujarati
+    const gu = getMorningCheckinPrompt('દાદા', 'gu-IN');
+    assert.ok(gu.includes('સુપ્રભાત દાદા જી!'));
+    assert.ok(gu.includes('સવારની દવા લઈ લીધી?'));
+
+    // Marathi
+    const mr = getMorningCheckinPrompt('आजोबा', 'mr-IN');
+    assert.ok(mr.includes('शुभप्रभात आजोबा जी!'));
+    assert.ok(mr.includes('सकाळचे औषध घेतले का?'));
+
+    // Bengali
+    const bn = getMorningCheckinPrompt('দাদু', 'bn-IN');
+    assert.ok(bn.includes('শুভ সকাল দাদু জি!'));
+    assert.ok(bn.includes('ওষুধ'));
+
+    // Tamil
+    const ta = getMorningCheckinPrompt('தாத்தா', 'ta-IN');
+    assert.ok(ta.includes('காலை வணக்கம் தாத்தா!'));
+    assert.ok(ta.includes('காலை மருந்து'));
+
+    // Telugu
+    const te = getMorningCheckinPrompt('తాతగారు', 'te-IN');
+    assert.ok(te.includes('శుభోదయం తాతగారు గారు!'));
+    assert.ok(te.includes('మందులు'));
+  });
+
+  test('generates localized standard greeting when check-in is not active across all 8 languages', () => {
+    assert.strictEqual(getStandardGreeting('Dadu', 'en-IN'), 'Hello Dadu! I am Saathi. Tap the mic and speak.');
+    assert.ok(getStandardGreeting('दादू', 'hi-IN').includes('नमस्ते दादू जी!'));
+    assert.ok(getStandardGreeting('દાદા', 'gu-IN').includes('નમસ્તે દાદા જી!'));
+    assert.ok(getStandardGreeting('आजोबा', 'mr-IN').includes('नमस्ते आजोबा जी! मी साथी आहे'));
+    assert.ok(getStandardGreeting('দাদু', 'bn-IN').includes('নমস্কার দাদু জি! আমি সাথী'));
+    assert.ok(getStandardGreeting('தாத்தா', 'ta-IN').includes('வணக்கம் தாத்தா! நான் சாதி'));
+    assert.ok(getStandardGreeting('తాతగారు', 'te-IN').includes('నమస్కారం తాతగారు గారు! నేను సాథి'));
   });
 });
 

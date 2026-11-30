@@ -46,7 +46,23 @@ export async function POST(req: NextRequest) {
     if (!profile) return NextResponse.json({ error: 'No profile found to simulate' }, { status: 404 });
 
     // 2. Resolve family
-    const familyId = requestedFamilyId || profile.family_id;
+    let familyId = requestedFamilyId || profile.family_id;
+    if (!familyId) {
+      // Demo fallback: if profile has no family (e.g. solo account), resolve to the demo family & elder
+      const fallbackFamily = db.prepare('SELECT id FROM families LIMIT 1').get() as any;
+      if (fallbackFamily) {
+        familyId = fallbackFamily.id;
+        const elderInFamily = db.prepare(`
+          SELECT * FROM profiles
+          WHERE family_id = ? AND role IN ('grandparent', 'parent')
+          ORDER BY created_at ASC
+          LIMIT 1
+        `).get(fallbackFamily.id) as any;
+        if (elderInFamily) {
+          profile = elderInFamily;
+        }
+      }
+    }
     if (!familyId) {
       return NextResponse.json({ error: 'Profile is not linked to any family' }, { status: 400 });
     }
