@@ -10,6 +10,11 @@ import { useTranslation } from '@/contexts/LanguageContext';
 function SignupForm() {
   const router = useRouter();
   const params = useSearchParams();
+  const redirectParam = params.get('redirect') || '';
+  const directCode = params.get('code') || params.get('inviteCode') || '';
+  const redirectCodeMatch = redirectParam.match(/code=([A-Za-z0-9]+)/i);
+  const inviteCode = (directCode || (redirectCodeMatch ? redirectCodeMatch[1] : '')).toUpperCase();
+
   const accountType = params.get('type') || 'individual';
   const isFamily = accountType === 'family';
 
@@ -19,7 +24,7 @@ function SignupForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [language, setLanguage] = useState(currentLang || 'hi-IN');
-  const [role, setRole] = useState(isFamily ? 'child' : 'grandparent');
+  const [role, setRole] = useState(isFamily ? 'child' : inviteCode ? 'parent' : 'grandparent');
   const [familyName, setFamilyName] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -51,6 +56,7 @@ function SignupForm() {
           language,
           role,
           accountType,
+          inviteCode: inviteCode || undefined,
           familyName: isFamily ? (familyName.trim() || `${name.trim()} Parivar`) : undefined,
         }),
       });
@@ -73,7 +79,12 @@ function SignupForm() {
         localStorage.setItem('saathi-language', language);
       }
       await setAppLanguage(language);
-      router.push('/home');
+
+      if (redirectParam && !data.familyId) {
+        router.push(redirectParam);
+      } else {
+        router.push('/home');
+      }
     } catch {
       setError('Something went wrong. Please check your connection.');
     } finally {
@@ -136,6 +147,12 @@ function SignupForm() {
 
         {/* Fluid Form Surface — Clean, soft, no clunky borders */}
         <div className="bg-white/80 backdrop-blur-xl rounded-[28px] p-6 shadow-[0_12px_40px_rgba(43,42,51,0.04)] mb-6">
+          {inviteCode && (
+            <div className="mb-4 p-3 rounded-2xl bg-amber-50/90 border border-amber-200 text-amber-900 text-xs font-semibold flex items-center gap-2 shadow-xs">
+              <Users size={16} className="text-[#EA8A3A] flex-shrink-0" />
+              <span>Joining family via invite code: <strong className="font-mono text-sm tracking-wider text-[#EA8A3A] font-extrabold">{inviteCode}</strong></span>
+            </div>
+          )}
           <form onSubmit={handleSignup} className="space-y-4">
             <div>
               <label className="input-label flex items-center gap-1.5 text-xs font-semibold text-[#6B6880] mb-1.5">

@@ -510,4 +510,115 @@ describe('Database & Application Flows (Isolated Test DB)', () => {
     assert.ok(resolvedProfile);
     assert.ok(['grandparent', 'parent'].includes(resolvedProfile.role));
   });
+
+  test('Role-Based Check-in Restriction: Non-elder profiles (child) are excluded from morning check-in', () => {
+    // Elder vs Child role check-in eligibility
+    function checkCheckInEligibility(role) {
+      const normalized = (role || '').trim().toLowerCase();
+      return normalized === 'grandparent' || normalized === 'parent';
+    }
+
+    assert.strictEqual(checkCheckInEligibility('grandparent'), true);
+    assert.strictEqual(checkCheckInEligibility('parent'), true);
+    assert.strictEqual(checkCheckInEligibility('child'), false);
+    assert.strictEqual(checkCheckInEligibility('other'), false);
+  });
+
+  test('Family Invite Flow: Redeeming invite code via signup directly links new profile to target family', () => {
+    // 1. Existing family
+    const user = db.prepare('SELECT id FROM users LIMIT 1').get();
+    const familyId = uuidv4();
+    db.prepare('INSERT INTO families (id, name, creator_user_id) VALUES (?, ?, ?)').run(
+      familyId, 'Sharma Parivar', user.id
+    );
+
+    // 2. Admin creates invite code
+    const inviteCode = 'SHAR99';
+    const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString();
+    db.prepare('INSERT INTO invites (code, family_id, created_by, expires_at) VALUES (?, ?, ?, ?)').run(
+      inviteCode, familyId, user.id, expiresAt
+    );
+
+    // 3. New user signs up with invite code
+    const newUserId = uuidv4();
+    const newProfileId = uuidv4();
+    const hash = bcrypt.hashSync('pass123', 10);
+    db.prepare('INSERT INTO users (id, email, password_hash) VALUES (?, ?, ?)').run(
+      newUserId, 'chachi@example.com', hash
+    );
+
+    // Simulate signup route invite resolution
+    const invite = db.prepare('SELECT * FROM invites WHERE UPPER(code) = ? AND used_at IS NULL').get(inviteCode.toUpperCase());
+    assert.ok(invite);
+    assert.strictEqual(invite.family_id, familyId);
+
+    db.prepare(`
+      INSERT INTO profiles (id, name, role, language, family_id, user_id, is_admin)
+      VALUES (?, ?, ?, ?, ?, ?, 0)
+    `).run(newProfileId, 'Chachi Ji', 'parent', 'hi-IN', invite.family_id, newUserId);
+
+    db.prepare('UPDATE invites SET used_at = ?, used_by_profile_id = ? WHERE UPPER(code) = ?').run(
+      new Date().toISOString(), newProfileId, inviteCode
+    );
+
+    // 4. Verify profile is linked to Sharma Parivar
+    const member = db.prepare('SELECT * FROM profiles WHERE id = ?').get(newProfileId);
+    assert.strictEqual(member.family_id, familyId);
+    assert.strictEqual(member.name, 'Chachi Ji');
+
+    // 5. Verify invite is marked used
+    const usedInvite = db.prepare('SELECT * FROM invites WHERE code = ?').get(inviteCode);
+    assert.ok(usedInvite.used_at);
+    assert.strictEqual(usedInvite.used_by_profile_id, newProfileId);
+  });
+
+  test('Emergency SOS Flow: Triggering emergency writes Tier 3 alert with script preview and posts to family feed', () => {
+    const user = db.prepare('SELECT id FROM users LIMIT 1').get();
+    const familyId = uuidv4();
+    db.prepare('INSERT INTO families (id, name, creator_user_id) VALUES (?, ?, ?)').run(
+      familyId, 'Emergency Family', user.id
+    );
+
+    const elderId = uuidv4();
+    db.prepare(`
+      INSERT INTO profiles (id, name, role, language, family_id, user_id, is_admin)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(elderId, 'Dadu SOS', 'grandparent', 'hi-IN', familyId, user.id, 0);
+
+    const nowIso = new Date().toISOString();
+
+    // 1. Insert emergency alert
+    const emgId = uuidv4();
+    db.prepare('INSERT INTO emergency_alerts (id, profile_id, family_id, created_at) VALUES (?, ?, ?, ?)').run(
+      emgId, elderId, familyId, nowIso
+    );
+
+    // 2. Insert Tier 3 alert with preview
+    const alertId = uuidv4();
+    const previewContent = `[Simulated Automated Call Script] 🚨 Urgent Saathi Emergency: Dadu SOS triggered an SOS alert. (Simulated, not sent)`;
+    db.prepare(`
+      INSERT INTO alerts (id, family_id, profile_id, tier, title, description, preview_type, preview_content, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(alertId, familyId, elderId, 3, 'Emergency SOS Alert', 'Emergency SOS pressed by Dadu SOS!', 'phone_call', previewContent, nowIso);
+
+    // 3. Insert feed message
+    const msgId = uuidv4();
+    db.prepare(`
+      INSERT INTO messages (id, from_profile_id, to_family_id, content, type, created_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).run(msgId, elderId, familyId, '🚨 EMERGENCY ALERT: Dadu SOS needs help immediately!', 'emergency', nowIso);
+
+    // Verify alerts table has Tier 3
+    const alerts = db.prepare('SELECT * FROM alerts WHERE family_id = ? ORDER BY created_at DESC').all(familyId);
+    assert.strictEqual(alerts.length, 1);
+    assert.strictEqual(alerts[0].tier, 3);
+    assert.strictEqual(alerts[0].preview_type, 'phone_call');
+    assert.ok(alerts[0].preview_content.includes('🚨 Urgent Saathi Emergency'));
+
+    // Verify messages table has emergency post
+    const feed = db.prepare('SELECT * FROM messages WHERE to_family_id = ? ORDER BY created_at DESC').all(familyId);
+    assert.strictEqual(feed.length, 1);
+    assert.strictEqual(feed[0].type, 'emergency');
+    assert.ok(feed[0].content.includes('EMERGENCY ALERT'));
+  });
 });

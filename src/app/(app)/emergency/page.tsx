@@ -42,22 +42,32 @@ export default function EmergencyPage() {
   }, [router, isEnglish, isHinglish]);
 
   async function triggerEmergency() {
-    if (!profile?.family_id) {
-      const msg = isEnglish
-        ? 'You are not linked to a family yet.'
-        : isHinglish
-        ? 'Aap kisi parivaar se nahi jude hain ji.'
-        : 'आप किसी परिवार से नहीं जुड़े हैं जी। पहले परिवार से जुड़ें।';
-      speak(msg);
-      return;
-    }
     setSending(true);
     try {
-      await fetch('/api/emergency', {
+      let fid = profile?.family_id;
+      if (!fid) {
+        // Fallback: check /api/auth/me for user families
+        try {
+          const meRes = await fetch('/api/auth/me');
+          if (meRes.ok) {
+            const meData = await meRes.json();
+            if (meData?.families?.[0]?.id) {
+              fid = meData.families[0].id;
+            }
+          }
+        } catch {}
+      }
+
+      const res = await fetch('/api/emergency', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ profileId: profile.id, familyId: profile.family_id }),
+        body: JSON.stringify({ profileId: profile.id, familyId: fid }),
       });
+
+      if (!res.ok) {
+        throw new Error('Failed to trigger emergency');
+      }
+
       setSent(true);
       const alertReply = isEnglish
         ? 'Emergency alert sent! Your family has been notified.'

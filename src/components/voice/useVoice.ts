@@ -19,6 +19,7 @@ export function useVoice({ language = 'hi-IN', onTranscript }: UseVoiceOptions =
   const [state, setState] = useState<VoiceState>('idle');
   const [transcript, setTranscript] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [hasSarvamSTT, setHasSarvamSTT] = useState<boolean | null>(null);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -26,6 +27,26 @@ export function useVoice({ language = 'hi-IN', onTranscript }: UseVoiceOptions =
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const browserSTTRef = useRef<any>(null);
   const synthRef = useRef<SpeechSynthesisUtterance | null>(null);
+
+  // Keep a stable ref for onTranscript callback to prevent stale closures
+  const onTranscriptRef = useRef(onTranscript);
+  useEffect(() => {
+    onTranscriptRef.current = onTranscript;
+  }, [onTranscript]);
+
+  // Check STT configuration on mount
+  useEffect(() => {
+    let active = true;
+    fetch('/api/config')
+      .then(res => res.json())
+      .then(cfg => {
+        if (active) setHasSarvamSTT(Boolean(cfg.sarvamConfigured));
+      })
+      .catch(() => {
+        if (active) setHasSarvamSTT(false);
+      });
+    return () => { active = false; };
+  }, []);
 
   // ── Bug (b): Stop audio when tab becomes hidden ──────────────────
   useEffect(() => {
@@ -161,11 +182,112 @@ export function useVoice({ language = 'hi-IN', onTranscript }: UseVoiceOptions =
     });
   }
 
+  // ── Browser SpeechRecognition Fallback (Direct in Keyless Mode) ──
+  const startBrowserSTT = useCallback(() => {
+    const SpeechRec =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRec) {
+      console.warn('[Saathi Voice] SpeechRecognition not supported on this browser.');
+      setError('Voice not supported in this browser. Please use Chrome.');
+      setState('idle');
+      return;
+    }
+
+    if (browserSTTRef.current) {
+      try { browserSTTRef.current.abort(); } catch {}
+      browserSTTRef.current = null;
+    }
+
+    try {
+      const recognition = new SpeechRec();
+      recognition.lang = getLanguageMeta(language).speechLang || language || 'hi-IN';
+      recognition.continuous = false;
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+      browserSTTRef.current = recognition;
+
+      let recognizedText = '';
+      let delivered = false;
+
+      recognition.onstart = () => {
+        setState('listening');
+      };
+
+      recognition.onresult = (event: any) => {
+        let interim = '';
+        let final = '';
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+          if (event.results[i].isFinal) {
+            final += event.results[i][0].transcript;
+          } else {
+            interim += event.results[i][0].transcript;
+          }
+        }
+        const current = (final || interim).trim();
+        if (current) {
+          recognizedText = current;
+          setTranscript(current);
+        }
+      };
+
+      recognition.onerror = (e: any) => {
+        console.warn('[Saathi Voice] Browser SpeechRecognition error:', e?.error || e);
+        const errType = e?.error;
+        if (errType === 'no-speech' || errType === 'aborted') {
+          // Graceful handling for silence or manual stop
+          setState('idle');
+          return;
+        }
+        if (errType === 'not-allowed') {
+          setError(
+            language?.startsWith('en')
+              ? 'Microphone access denied. Please allow microphone permissions.'
+              : 'माइक की अनुमति नहीं मिली। कृपया ब्राउज़र सेटिंग्स में अनुमति दें।'
+          );
+          setState('idle');
+          return;
+        }
+        const msg = language?.startsWith('en')
+          ? 'Sorry, could you say that again?'
+          : language === 'hi-Latn'
+          ? 'Maaf kijiye, main samajh nahi paya. Kripya fir se boliye ji.'
+          : 'माफ़ कीजिए, मैं समझ नहीं पाया। कृपया फिर से बोलिए जी।';
+        setError(msg);
+        setState('idle');
+      };
+
+      recognition.onend = () => {
+        if (browserSTTRef.current === recognition) {
+          browserSTTRef.current = null;
+        }
+        setState('idle');
+        const finalText = recognizedText.trim();
+        if (finalText && !delivered) {
+          delivered = true;
+          console.info('[Saathi Voice] SpeechRecognition captured:', finalText);
+          onTranscriptRef.current?.(finalText);
+        }
+      };
+
+      recognition.start();
+      setState('listening');
+    } catch (err: any) {
+      console.warn('[Saathi Voice] Error starting SpeechRecognition:', err);
+      setState('idle');
+    }
+  }, [language]);
+
   // ── LISTEN (STT) ──────────────────────────────────────────────────
   const startListening = useCallback(async () => {
     if (state !== 'idle') return;
     setError(null);
     setTranscript('');
+
+    // In keyless mode (Sarvam STT key not configured), use browser SpeechRecognition directly!
+    if (hasSarvamSTT === false) {
+      startBrowserSTT();
+      return;
+    }
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -194,20 +316,22 @@ export function useVoice({ language = 'hi-IN', onTranscript }: UseVoiceOptions =
 
       recorder.start(100);
       setState('listening');
-    } catch {
-      // Microphone unavailable → try browser STT
+    } catch (err) {
+      // Microphone unavailable or getUserMedia failed → try browser STT
+      console.warn('[Saathi Voice] getUserMedia error, falling back to browser STT:', err);
       startBrowserSTT();
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
+  }, [state, hasSarvamSTT, startBrowserSTT, language]);
 
   const stopListening = useCallback(() => {
+    if (browserSTTRef.current) {
+      try {
+        browserSTTRef.current.stop();
+      } catch {}
+      return;
+    }
     if (mediaRecorderRef.current && state === 'listening') {
       try { mediaRecorderRef.current.stop(); } catch {}
-    }
-    if (browserSTTRef.current) {
-      try { browserSTTRef.current.stop(); } catch {}
-      browserSTTRef.current = null;
     }
   }, [state]);
 
@@ -221,8 +345,9 @@ export function useVoice({ language = 'hi-IN', onTranscript }: UseVoiceOptions =
       const data = await res.json().catch(() => ({ fallback: true }));
 
       if (data.fallback || data.noKey) {
-        console.info('[Saathi Voice] Sarvam STT key not set → browser SpeechRecognition fallback.');
-        startBrowserSTT();
+        console.info('[Saathi Voice] Sarvam STT key not configured; switching to browser SpeechRecognition for next time.');
+        setHasSarvamSTT(false);
+        setState('idle');
         return;
       }
 
@@ -240,7 +365,7 @@ export function useVoice({ language = 'hi-IN', onTranscript }: UseVoiceOptions =
 
       setTranscript(data.transcript);
       setState('idle');
-      onTranscript?.(data.transcript);
+      onTranscriptRef.current?.(data.transcript);
     } catch {
       const msg = language?.startsWith('en')
         ? 'Sorry, could you say that again?'
@@ -250,50 +375,6 @@ export function useVoice({ language = 'hi-IN', onTranscript }: UseVoiceOptions =
       setError(msg);
       setState('idle');
     }
-  }
-
-  function startBrowserSTT() {
-    console.warn('[Saathi Voice] Falling back to browser SpeechRecognition (webkitSpeechRecognition).');
-    const SpeechRecognition =
-      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      console.warn('[Saathi Voice] SpeechRecognition not supported on this browser.');
-      setError('Voice not supported in this browser. Please use Chrome.');
-      setState('idle');
-      return;
-    }
-
-    const recognition = new SpeechRecognition();
-    recognition.lang = getLanguageMeta(language).speechLang || language || 'hi-IN';
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-    browserSTTRef.current = recognition;
-    setState('listening');
-
-    recognition.onresult = (event: any) => {
-      const text = event.results[0][0].transcript;
-      console.info('[Saathi Voice] Browser SpeechRecognition result:', text);
-      setTranscript(text);
-      setState('idle');
-      onTranscript?.(text);
-    };
-
-    recognition.onerror = (e: any) => {
-      console.warn('[Saathi Voice] Browser SpeechRecognition error:', e);
-      const msg = language?.startsWith('en')
-        ? 'Sorry, could you say that again?'
-        : language === 'hi-Latn'
-        ? 'Maaf kijiye, main samajh nahi paya. Kripya fir se boliye ji.'
-        : 'माफ़ कीजिए, मैं समझ नहीं पाया। कृपया फिर से बोलिए जी।';
-      setError(msg);
-      setState('idle');
-    };
-
-    recognition.onend = () => {
-      if (browserSTTRef.current === recognition) browserSTTRef.current = null;
-    };
-
-    recognition.start();
   }
 
   // ── Bug (a): toggleListening handles ALL states ───────────────────

@@ -8,9 +8,14 @@ export const metadata: Metadata = {
   title: 'Saathi – Your voice companion',
   description: 'Voice-first companion app for elderly people in India. Speak, don\'t type.',
   manifest: '/manifest.json',
+  icons: {
+    icon: '/icon-192.png',
+    apple: '/icon-192.png',
+  },
   appleWebApp: { capable: true, statusBarStyle: 'default', title: 'Saathi' },
   other: {
     google: 'notranslate',
+    'mobile-web-app-capable': 'yes',
   },
 };
 
@@ -25,6 +30,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="hi" translate="no" className="notranslate" suppressHydrationWarning>
       <head>
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="google" content="notranslate" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

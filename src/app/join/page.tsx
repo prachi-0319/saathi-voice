@@ -25,7 +25,7 @@ function JoinContent() {
           setProfiles(data.profiles || []);
           setStatus('ready');
         } else {
-          router.push(`/signup?redirect=/join?code=${code}`);
+          router.push(`/signup?redirect=/join?code=${code}&code=${code}`);
         }
       })
       .catch(() => setStatus('error'));
@@ -38,6 +38,14 @@ function JoinContent() {
       body: JSON.stringify({ code, profileId }),
     });
     if (res.ok) {
+      const data = await res.json();
+      // Update sessionStorage activeProfile with family_id so it connects immediately
+      const stored = sessionStorage.getItem('activeProfile');
+      if (stored) {
+        const p = JSON.parse(stored);
+        p.family_id = data.family?.id;
+        sessionStorage.setItem('activeProfile', JSON.stringify(p));
+      }
       setStatus('joined');
     } else {
       const data = await res.json();

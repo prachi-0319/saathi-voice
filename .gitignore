@@ -38,3 +38,6 @@ next-env.d.ts
 *.db-journal
 *.db-wal
 *.db-shm
+
+# Manual testing document (do not push to git)
+MANUAL_TESTING_CHECKLIST.md

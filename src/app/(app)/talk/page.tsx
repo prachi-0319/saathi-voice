@@ -9,6 +9,7 @@ import { AppShell } from '@/components/layout/AppShell';
 import { useTranslation } from '@/contexts/LanguageContext';
 import { parseIntent } from '@/lib/intent';
 import { parseCheckInIntent, getMorningCheckinPrompt, getStandardGreeting } from '@/lib/checkin';
+import { isElderRole } from '@/lib/rbac';
 import { Pill, Users, AlertCircle, ChevronRight, Mic, Sun, CheckCircle2, XCircle, HeartHandshake, Sparkles, RotateCcw } from 'lucide-react';
 
 interface Profile {
@@ -62,18 +63,28 @@ export default function TalkPage() {
           setIsNoKeyMode(true);
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        setIsNoKeyMode(true);
+      });
 
-    // Check Check-in Status
-    const isTestTriggered = sessionStorage.getItem('saathi_test_checkin') === 'true';
-    if (isTestTriggered) {
+    // Morning Check-in is restricted exclusively to elders (Grandparent or Parent)
+    const isElder = isElderRole(p.role);
+    const isTestTriggered = isElder && sessionStorage.getItem('saathi_test_checkin') === 'true';
+    if (sessionStorage.getItem('saathi_test_checkin')) {
       sessionStorage.removeItem('saathi_test_checkin');
+    }
+
+    if (!isElder) {
+      setCheckinActive(false);
+      setCheckinStatus('not_due');
+      setCheckinLoading(false);
+      return;
     }
 
     fetch(`/api/checkins?profileId=${p.id}`)
       .then(res => res.json())
       .then(data => {
-        if (data.success) {
+        if (data.success && data.isElder !== false) {
           setCheckinStatus(data.status);
           // If elder hasn't checked in today (due or missed), or if test check-in triggered, activate check-in
           if (data.status === 'due' || data.status === 'missed' || isTestTriggered) {
@@ -538,6 +549,16 @@ export default function TalkPage() {
                   </span>
                 </button>
               </div>
+
+              {/* Keyless Mode Clear Indicator (CHK-03) */}
+              {isNoKeyMode && (
+                <div className="mt-3 pt-2.5 border-t border-amber-200/70 text-center">
+                  <span className="text-xs font-semibold text-[#92400E] inline-flex items-center gap-1.5 bg-amber-50/90 px-3 py-1.5 rounded-full border border-amber-200 shadow-xs">
+                    <Sparkles size={13} className="text-[#D97706]" />
+                    Voice key not set • Tap buttons below or use device mic
+                  </span>
+                </div>
+              )}
             </div>
           ) : (
             <>

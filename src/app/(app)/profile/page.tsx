@@ -209,43 +209,45 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        {/* 2. Morning Check-in Time Configuration */}
-        <div className="s-card p-5 space-y-3">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-amber-50 text-[#D97706] flex items-center justify-center">
-              <Sun size={18} />
-            </div>
-            <div>
-              <h3 className="font-display font-bold text-base text-[#2B2A33]">
-                {t('checkin_time_label')}
-              </h3>
-              <p className="text-xs text-[#6B6880]">
-                {t('checkin_time_desc')}
-              </p>
-            </div>
-          </div>
-
-          <div className="pt-1 flex items-center justify-between gap-3">
+        {/* 2. Morning Check-in Time Configuration (Elders Only) */}
+        {isElder && (
+          <div className="s-card p-5 space-y-3">
             <div className="flex items-center gap-2">
-              <Clock size={18} className="text-[#D97706]" />
-              <input
-                type="time"
-                value={checkinTime}
-                onChange={(e) => handleCheckinTimeChange(e.target.value)}
-                className="input text-lg font-bold min-h-[48px] max-w-[160px] text-center bg-white/90"
-              />
+              <div className="w-8 h-8 rounded-full bg-amber-50 text-[#D97706] flex items-center justify-center">
+                <Sun size={18} />
+              </div>
+              <div>
+                <h3 className="font-display font-bold text-base text-[#2B2A33]">
+                  {t('checkin_time_label')}
+                </h3>
+                <p className="text-xs text-[#6B6880]">
+                  {t('checkin_time_desc')}
+                </p>
+              </div>
             </div>
-            {timeSaved && (
-              <span className="text-xs font-bold text-[#16A34A] bg-[#DCFCE7] px-3 py-1.5 rounded-full flex items-center gap-1 shadow-xs">
-                <Check size={14} />
-                <span>Saved</span>
-              </span>
-            )}
-            {savingTime && (
-              <span className="text-xs font-bold text-[#6B6880]">{t('loading')}</span>
-            )}
+
+            <div className="pt-1 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Clock size={18} className="text-[#D97706]" />
+                <input
+                  type="time"
+                  value={checkinTime}
+                  onChange={(e) => handleCheckinTimeChange(e.target.value)}
+                  className="input text-lg font-bold min-h-[48px] max-w-[160px] text-center bg-white/90"
+                />
+              </div>
+              {timeSaved && (
+                <span className="text-xs font-bold text-[#16A34A] bg-[#DCFCE7] px-3 py-1.5 rounded-full flex items-center gap-1 shadow-xs">
+                  <Check size={14} />
+                  <span>Saved</span>
+                </span>
+              )}
+              {savingTime && (
+                <span className="text-xs font-bold text-[#6B6880]">{t('loading')}</span>
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* 3. Text Size Setting */}
         <div className="s-card p-5 space-y-3">

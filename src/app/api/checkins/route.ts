@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuthFromRequest } from '@/lib/auth';
 import { getDb } from '@/lib/db';
 import { v4 as uuidv4 } from 'uuid';
+import { isElderRole } from '@/lib/rbac';
 import {
   computeCheckInStatus,
   generateCheckInFeedMessage,
@@ -25,6 +26,28 @@ export async function GET(req: NextRequest) {
     const profile = db.prepare('SELECT * FROM profiles WHERE id = ?').get(profileId) as any;
     if (!profile) return NextResponse.json({ error: 'Profile not found' }, { status: 404 });
 
+    const checkinTime = profile.checkin_time || '08:00';
+    const isElder = isElderRole(profile.role);
+
+    // Morning check-in is exclusively for elders (grandparent or parent)
+    if (!isElder) {
+      return NextResponse.json({
+        success: true,
+        profile: {
+          id: profile.id,
+          name: profile.name,
+          role: profile.role,
+          language: profile.language,
+          checkin_time: checkinTime,
+        },
+        checkinTime,
+        status: 'not_due',
+        todayCheckIn: null,
+        allTodayCheckIns: [],
+        isElder: false,
+      });
+    }
+
     // Find today's check-ins using isSameDay for reliable calendar date matching
     const checkins = db.prepare(`
       SELECT * FROM checkins
@@ -34,7 +57,6 @@ export async function GET(req: NextRequest) {
     `).all(profileId) as any[];
 
     const todayCheckIns = checkins.filter(c => isSameDay(c.created_at, new Date()));
-    const checkinTime = profile.checkin_time || '08:00';
     const status = computeCheckInStatus({
       checkinTime,
       todayCheckIns,
@@ -54,6 +76,7 @@ export async function GET(req: NextRequest) {
       status,
       todayCheckIn: todayCheckIns[0] || null,
       allTodayCheckIns: todayCheckIns,
+      isElder: true,
     });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });

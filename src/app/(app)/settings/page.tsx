@@ -7,6 +7,7 @@ import { useAppearance, FontScale } from '@/contexts/AppearanceContext';
 import { useTranslation } from '@/contexts/LanguageContext';
 import { Type, Eye, HelpCircle, Check, User, Globe, KeyRound, Sun, BellRing, AlertTriangle, PhoneCall, Sparkles, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
+import { isElderRole } from '@/lib/rbac';
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -23,6 +24,12 @@ export default function SettingsPage() {
   ];
 
   function handleTestCheckIn() {
+    const stored = sessionStorage.getItem('activeProfile');
+    const profile = stored ? JSON.parse(stored) : null;
+    if (profile && !isElderRole(profile.role)) {
+      setSimFeedback('Check-in is designed for elder family members (Grandparent / Parent). Switch to an elder profile (e.g. Dadu) on Home to test morning check-in.');
+      return;
+    }
     sessionStorage.setItem('saathi_test_checkin', 'true');
     router.push('/talk');
   }

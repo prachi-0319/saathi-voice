@@ -8,7 +8,8 @@ import { signToken } from '@/lib/auth';
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { email, phone, password, name, language = 'hi-IN', accountType, familyName, role = 'other' } = body;
+    const { email, phone, password, name, language = 'hi-IN', accountType, familyName, role = 'other', inviteCode, code } = body;
+    const effectiveCode = (inviteCode || code || '').trim().toUpperCase();
 
     if (!password || (!email && !phone)) {
       return NextResponse.json({ error: 'Email or phone and password required' }, { status: 400 });
@@ -27,6 +28,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Account already exists' }, { status: 409 });
     }
 
+    // Check if valid invite code was provided
+    let inviteFamilyId: string | null = null;
+    let validInviteCode: string | null = null;
+    if (effectiveCode) {
+      const invite = db.prepare('SELECT * FROM invites WHERE UPPER(code) = ? AND used_at IS NULL').get(effectiveCode) as any;
+      if (invite && new Date(invite.expires_at) >= new Date()) {
+        inviteFamilyId = invite.family_id;
+        validInviteCode = invite.code;
+      }
+    }
+
     const hash = bcrypt.hashSync(password, 10);
     const userId = uuidv4();
 
@@ -37,7 +49,19 @@ export async function POST(req: NextRequest) {
     let familyId: string | null = null;
     let profileId = uuidv4();
 
-    if (accountType === 'family') {
+    if (inviteFamilyId) {
+      // Joined via invite code! Connect profile directly to target family
+      familyId = inviteFamilyId;
+      db.prepare(`INSERT INTO profiles (id, name, role, language, family_id, user_id, is_admin)
+        VALUES (?, ?, ?, ?, ?, ?, 0)`).run(profileId, name, role, language, familyId, userId);
+
+      // Mark invite as used
+      if (validInviteCode) {
+        db.prepare('UPDATE invites SET used_at = ?, used_by_profile_id = ? WHERE UPPER(code) = ?').run(
+          new Date().toISOString(), profileId, validInviteCode
+        );
+      }
+    } else if (accountType === 'family') {
       // Create family
       familyId = uuidv4();
       const fname = familyName || `${name} Parivar`;
